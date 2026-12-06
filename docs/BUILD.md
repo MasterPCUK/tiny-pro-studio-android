@@ -40,8 +40,9 @@ The release key is kept **outside the repo**:
 2. env `TINYPRO_KEYSTORE_PROPERTIES`
 3. `~/.android-keys/tinypro-keystore.properties`
 
-If none exists, the release APK is left **unsigned** (that's what F-Droid's build server
-expects; it signs with its own key). Sign it yourself with `apksigner`, or install a debug build.
+If none exists, the release APK is left **unsigned**. That's what F-Droid's build server
+expects: it builds unsigned, checks the result is identical to the signed GitHub APK and then ships
+the GitHub APK (see [FDROID.md](FDROID.md)). Sign it yourself with `apksigner`, or install a debug build.
 
 Certificate: `CN=Tiny Pro Studio`, valid until 2126,
 SHA-256 `E4:35:A7:46:BE:B5:B1:12:67:EC:9D:A5:D8:9D:64:43:CA:BF:38:1F:6D:06:89:F7:B1:E6:87:85:A1:AC:41:A9`.

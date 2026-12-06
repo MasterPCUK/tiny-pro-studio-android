@@ -1,8 +1,9 @@
 # Publishing on F-Droid
 
-F-Droid builds the app **from source** on its own servers and signs it with **its own key**.
-So the F-Droid APK and the GitHub APK can't update each other: a user who wants to switch has to
-uninstall first (and export their Library backups before doing so).
+Tiny Pro Studio is submitted to F-Droid with **reproducible builds**: F-Droid builds the app from
+source, checks that the result is identical to the signed APK on the GitHub release, and then
+ships **that APK, with this project's own signature**. So the F-Droid and GitHub APKs are the
+same app and update each other; users can switch without uninstalling.
 
 ## What's already in this repo
 
@@ -39,56 +40,59 @@ adb shell am broadcast -a com.android.systemui.demo -e command exit
 The debug app is `dev.janis.tinypro.debug` and installs next to the real one. Demo mode does nothing
 in release builds.
 
-## First submission (one time)
+## Submission
 
-1. **Make sure the release is tagged** on the public repo: `git tag v1.0 && git push --tags`.
-2. Create a GitLab.com account, then **fork** <https://gitlab.com/fdroid/fdroiddata>.
-3. In your fork, add the file `metadata/dev.janis.tinypro.yml`:
+- Merge request: <https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60928>
+  (fork: `MasterPCUK/fdroiddata`, branch `dev.janis.tinypro`). All pipeline jobs pass,
+  including `fdroid build`, which verifies the reproducible build.
+- Reviewers answer in the merge request (GitLab notifications). Push fixes as **new commits** to
+  the same branch; don't rebase unless there's a conflict.
+- After the merge, the app appears in the F-Droid client within about 1–3 days.
 
-   ```yaml
-   Categories:
-     - Connectivity
-     - System
-   License: GPL-3.0-only
-   AuthorName: MasterPCUK
-   SourceCode: https://github.com/MasterPCUK/tiny-pro-studio-android
-   IssueTracker: https://github.com/MasterPCUK/tiny-pro-studio-android/issues
-   Changelog: https://github.com/MasterPCUK/tiny-pro-studio-android/blob/HEAD/CHANGELOG.md
+The submitted `metadata/dev.janis.tinypro.yml` (in fdroiddata, not in this repo):
 
-   AutoName: Tiny Pro Studio
+```yaml
+Categories:
+  - Connectivity
+  - System
+License: GPL-3.0-only
+AuthorName: MasterPCUK
+SourceCode: https://github.com/MasterPCUK/tiny-pro-studio-android
+IssueTracker: https://github.com/MasterPCUK/tiny-pro-studio-android/issues
+Changelog: https://github.com/MasterPCUK/tiny-pro-studio-android/blob/HEAD/CHANGELOG.md
 
-   RepoType: git
-   Repo: https://github.com/MasterPCUK/tiny-pro-studio-android.git
+AutoName: Tiny Pro Studio
 
-   Builds:
-     - versionName: '1.0'
-       versionCode: 1
-       commit: v1.0
-       subdir: app
-       gradle:
-         - yes
+RepoType: git
+Repo: https://github.com/MasterPCUK/tiny-pro-studio-android.git
+Binaries: 
+  https://github.com/MasterPCUK/tiny-pro-studio-android/releases/download/v%v/TinyProStudio-%v-release.apk
 
-   AutoUpdateMode: Version
-   UpdateCheckMode: Tags
-   CurrentVersion: '1.0'
-   CurrentVersionCode: 1
-   ```
+Builds:
+  - versionName: '1.0'
+    versionCode: 1
+    commit: cc994074c0ff87ab44abe291b74f680d330fac7e
+    subdir: app
+    gradle:
+      - yes
 
-   Easiest: do it in the GitLab web editor (fork → `metadata` folder → **+** → New file).
-4. Open a **merge request** to `fdroid/fdroiddata` with the title `New App: dev.janis.tinypro`.
-   Tick the template's checklist. In the description, mention:
-   - it controls a Chameleon Tiny Pro (NFC emulator) over BLE/USB,
-   - no network access, no trackers,
-   - the **anti-features** question: none apply (no ads, tracking, non-free deps or network
-     services). F-Droid reviewers may still discuss the copy function; the app only copies
-     what the firmware's own `CLONE` command does, and shows a "only copy cards you own" note.
-5. The CI pipeline on the merge request builds the app. If it fails, the log says why. Reviewers
-   usually reply within days to a few weeks. Answer their comments in the MR.
-6. Once merged, the app appears in the F-Droid client within about 1–3 days (the next index build).
+AllowedAPKSigningKeys: e435a746beb5b11267ec9da5d89d6443cabf381f6d0689f7b1e68785a1ac41a9
 
-Optional, for local testing before submitting: with `fdroidserver` installed, in the fdroiddata
-fork run `fdroid readmeta`, `fdroid lint dev.janis.tinypro` and
-`fdroid build -v -l dev.janis.tinypro`.
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '1.0'
+CurrentVersionCode: 1
+```
+
+What the fields mean:
+
+- `Binaries`: where F-Droid downloads the signed APK to compare with its own build (`%v` =
+  versionName). The release workflow must keep producing exactly this file name.
+- `AllowedAPKSigningKeys`: SHA-256 of the release signing certificate. Only APKs signed with this
+  key are accepted. **Losing the key means no more F-Droid updates**, so keep its backup safe.
+- `commit`: full hash of the release commit (F-Droid requires the hash, not the tag name).
+- `Binaries:` has a trailing space and the URL on the next line. That's the layout F-Droid's
+  `fdroid rewritemeta` check expects for long URLs; the pipeline fails without it.
 
 ## Every later release
 
@@ -96,13 +100,22 @@ fork run `fdroid readmeta`, `fdroid lint dev.janis.tinypro` and
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (max 500 characters) and
    update `CHANGELOG.md`.
 3. Commit, then `git tag v<versionName> && git push && git push --tags`.
+4. Check that the GitHub release for the tag has `TinyProStudio-<versionName>-release.apk` (the
+   *Build signed APK* workflow attaches it in a few minutes).
 
-Nothing else: `UpdateCheckMode: Tags` + `AutoUpdateMode: Version` make F-Droid's bot pick up the
-new tag and build it within a few days.
+Nothing to do in fdroiddata: `UpdateCheckMode: Tags` + `AutoUpdateMode: Version` make F-Droid's
+bot add the new version, build it and compare it with the GitHub APK, usually within a few days.
 
-## Reproducible builds (optional, later)
+If F-Droid reports that the build **doesn't match** the GitHub APK, the new version isn't
+published (the old one stays). Usual causes: the GitHub APK was built from a different commit than
+the tag, or something machine-specific got into the build (timestamps, absolute paths). Check
+locally before tagging if unsure:
 
-F-Droid can ship **your** signature instead of its own if its build is byte-identical to the APK
-you publish on GitHub. Then the F-Droid and GitHub APKs can update each other. That takes extra
-setup (`Binaries:` + `AllowedAPKSigningKeys:` in the yml, and a build that's reproducible); start
-with the normal F-Droid signing and switch later if wanted.
+```sh
+# build the release commit without the key -> app-release-unsigned.apk
+TINYPRO_KEYSTORE_PROPERTIES=/nonexistent ./gradlew :app:assembleRelease
+# compare with the signed GitHub APK (pip install apksigcopier)
+apksigcopier compare TinyProStudio-<ver>-release.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+No output and exit code 0 means F-Droid will accept it.
