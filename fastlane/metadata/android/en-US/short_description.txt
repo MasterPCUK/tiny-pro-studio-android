@@ -1,0 +1,1 @@
+Manage your Chameleon Tiny Pro: card slots, reader and backups via BLE or USB

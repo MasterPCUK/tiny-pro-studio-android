@@ -1,0 +1,26 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+
+# Release APKs are published as GitHub release assets
+dist/*.apk
+
+# Card dumps / phone backups contain card data - never commit
+backups/
+*.bin
+*.eml
+*.dump
+
+# Signing secrets (live in ~/.android-keys/)
+*.jks
+*.keystore
+keystore.properties
+*keystore.properties
+
+# Python
+__pycache__/
+.venv/
+

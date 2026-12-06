@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ChameleonMini / Tiny / Tiny Pro (MCS 0x16D0:0x04B2) -->
+    <usb-device vendor-id="5840" product-id="1202" />
+</resources>

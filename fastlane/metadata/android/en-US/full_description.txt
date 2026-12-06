@@ -1,0 +1,39 @@
+<p>Tiny Pro Studio is an app for the <b>Chameleon Tiny Pro</b>, a keychain-sized NFC card emulator. It connects over <b>Bluetooth LE</b> or <b>USB-C</b>.</p>
+
+<p><b>Slots</b></p>
+<ul>
+<li>See all 8 card slots at a glance: card type and UID</li>
+<li>Switch the active slot, the card the Tiny acts as</li>
+<li>Edit UID and ATQA/SAK, set read-only, back up, load a file, erase</li>
+<li>Changes are saved on the Tiny straight away</li>
+</ul>
+
+<p><b>Card reader</b></p>
+<ul>
+<li>Put a card or key fob on the Tiny, tap Start reading</li>
+<li>Identifies MIFARE Classic Mini/1K/4K (4- and 7-byte UID), Ultralight/NTAG, DESFire, smart cards, ID cards and bank cards</li>
+<li>Tells you whether the Tiny can act as that card, and why not</li>
+<li>Copy it into a slot in two taps</li>
+</ul>
+
+<p><b>Library</b></p>
+<ul>
+<li>Card backups on your phone</li>
+<li>Import and export .bin, .mfd, .dump and .eml files</li>
+</ul>
+
+<p><b>Settings</b></p>
+<ul>
+<li>Button actions, LEDs, reader antenna and logging, in plain words</li>
+<li>Raw terminal for experts</li>
+</ul>
+
+<p>A step-by-step pairing guide covers the Tiny Pro's unusual Bluetooth pairing: hold button A while confirming.</p>
+
+<p><b>Privacy:</b> no internet permission, no tracking, no ads. Card backups stay on your phone and are excluded from Android cloud backup.</p>
+
+<p>Works with ChameleonMini RevG firmware (official ProxGrind firmware and custom builds). The Chameleon Tiny (non-Pro) works over USB.</p>
+
+<p>Only copy cards you own or are allowed to copy.</p>
+
+<p>Not affiliated with RfidResearchGroup / ProxGrind, the makers of the Chameleon Tiny.</p>

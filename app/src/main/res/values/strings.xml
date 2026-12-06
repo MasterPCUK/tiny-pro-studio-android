@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tiny Pro Studio</string>
+
+    <!-- Shared -->
+    <string name="common_label_value">%1$s: %2$s</string>
+    <string name="common_got_it">Got it</string>
+
+    <!-- Card settings help dialog (Components) -->
+    <string name="card_help_title">Card settings explained</string>
+    <string name="card_help_uid">UID — the card\'s serial number. Readers see it as the card\'s identity.</string>
+    <string name="card_help_atqa_sak">ATQA / SAK — the two handshake values a card sends so a reader can recognise its type. A standard MIFARE Classic 1K uses ATQA 0004 and SAK 08.</string>
+    <string name="card_help_sakmode">Use stored ATQA/SAK (SAKMODE) — Classic 1K/4K and detection modes only. Uses the ATQA/SAK stored in this slot\'s card data (block 0) instead of the standard type defaults. Turn it on if a cloned card has non-standard handshake values.</string>
+    <string name="card_help_uidmode">Magic-card backdoor (UIDMODE) — global. Lets compatible tools use keyless magic-card commands to read or write emulated Classic cards. Keep it off for normal cards; it makes the emulated card behave like a magic clone rather than a normal card.</string>
+    <string name="scan_dots_reading_slot">Reading slot %1$d of %2$d</string>
+    <string name="scan_dots_reading_slots">Reading slots</string>
+
+    <!-- Busy labels (AppViewModel, shown under the top bar) -->
+    <string name="busy_reading_device">Reading device</string>
+    <string name="busy_refreshing">Refreshing…</string>
+    <string name="busy_starting_reader">Starting the reader…</string>
+    <string name="busy_switching_slot">Switching to slot %1$d…</string>
+    <string name="busy_saving_slot">Saving slot %1$d…</string>
+    <string name="busy_erasing_slot">Erasing slot %1$d…</string>
+    <string name="busy_random_uid">Setting a random UID…</string>
+    <string name="busy_saving_setting">Saving setting…</string>
+    <string name="busy_backing_up_slot">Backing up slot %1$d…</string>
+    <string name="busy_loading_into_slot">Loading file into slot %1$d…</string>
+    <string name="busy_exporting_log">Exporting the log…</string>
+    <string name="busy_exporting_log_kb">Exporting the log… %1$d KB</string>
+    <string name="busy_copying_to_slot">Copying to slot %1$d</string>
+
+    <!-- Error explanations (AppViewModel.humanError) -->
+    <string name="error_timeout">The Tiny didn\'t answer in time. Keep the card still on the Tiny and try again.</string>
+    <string name="error_not_connected">The Tiny isn\'t connected.</string>
+    <string name="error_generic">Something went wrong.</string>
+    <string name="error_device_said">The Tiny said: %1$s</string>
+
+    <!-- Reader status line (AppViewModel) -->
+    <string name="reader_status_mode_ended">Reader mode ended</string>
+    <string name="reader_status_still_looking">Still looking…</string>
+    <string name="reader_status_saved_tag_present">Your saved tag is present</string>
+    <string name="reader_status_tag_detected">Tag detected</string>
+    <string name="reader_status_tag_removed">Tag removed — waiting…</string>
+    <string name="reader_status_waiting">Waiting for a tag…</string>
+    <string name="reader_status_detection_stopped">Detection stopped: %1$s</string>
+
+    <!-- Messages / snackbars (AppViewModel) -->
+    <string name="vm_usb_permission_denied">USB permission denied</string>
+    <string name="vm_usb_detached">USB device detached</string>
+    <string name="vm_no_chameleon_usb">No Chameleon on USB</string>
+    <string name="vm_ble_permission_needed">Bluetooth permission needed</string>
+    <string name="vm_turn_bluetooth_on">Turn Bluetooth on</string>
+    <string name="vm_ble_scan_failed">Bluetooth scan didn\'t start. Turn Bluetooth off and on, then try again.</string>
+    <string name="vm_no_ble_adapter">No Bluetooth adapter</string>
+    <string name="vm_pairing_failed">Pairing didn\'t finish. See the guide and try again.</string>
+    <string name="vm_connect_failed">Couldn\'t connect. Wake the Tiny (press a button) and try again.</string>
+    <string name="vm_not_connected">Not connected</string>
+    <string name="vm_busy">Wait a moment: the Tiny is still busy.</string>
+    <string name="vm_op_failed">%1$s didn\'t work. %2$s</string>
+    <string name="vm_slot_saved">Slot %1$d saved</string>
+    <string name="vm_slot_erased">Slot %1$d erased</string>
+    <string name="vm_slot_backed_up">Slot %1$d backed up to the Library</string>
+    <string name="vm_file_too_big">%1$s is %2$s KB, too big for slot %3$d (%4$s KB). Change the slot\'s card type first.</string>
+    <string name="vm_loaded_into_slot">Loaded %1$s into slot %2$d</string>
+    <string name="vm_reader_start_failed">Couldn\'t start the reader. Is the Tiny still connected?</string>
+    <string name="vm_tap_start_reading_first">Tap Start reading first.</string>
+    <string name="vm_remembered_card_seen">Your remembered card: %1$s</string>
+    <string name="vm_card_detected">Card detected: %1$s</string>
+    <string name="vm_no_card_read">No card found. Read a card first.</string>
+    <string name="vm_card_remembered">Card remembered</string>
+    <string name="vm_card_forgotten">Card forgotten</string>
+    <string name="vm_saved_file">Saved %1$s</string>
+    <string name="vm_imported">Imported %1$s (%2$d B)</string>
+    <string name="vm_import_failed">Couldn\'t import that file. Use a .bin, .mfd, .dump or .eml card file.</string>
+    <string name="vm_exported">Exported %1$s</string>
+    <string name="vm_export_failed">Couldn\'t export the file. Try another folder.</string>
+    <plurals name="vm_saved_bytes">
+        <item quantity="one">Saved %1$d byte</item>
+        <item quantity="other">Saved %1$d bytes</item>
+    </plurals>
+    <string name="vm_save_failed">Couldn\'t save the file. Try another folder.</string>
+    <string name="vm_rename_failed">Couldn\'t rename: a file with that name may already exist.</string>
+
+    <!-- Top bar, tabs and connect screen (App.kt) -->
+    <string name="tab_slots">Slots</string>
+    <string name="tab_reader">Reader</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_settings">Settings</string>
+    <string name="app_status_bluetooth">Bluetooth</string>
+    <string name="app_status_usb">USB</string>
+    <string name="app_status_reader_mode">\u0020· reader mode</string>
+    <string name="app_status_charging">\u0020· charging</string>
+    <string name="app_status_battery">\u0020· battery %1$d%%</string>
+    <string name="app_status_reconnecting">Reconnecting…</string>
+    <string name="app_status_connecting">Connecting…</string>
+    <string name="app_status_waiting_usb_permission">Waiting for USB permission</string>
+    <string name="app_status_not_connected">Not connected</string>
+    <string name="app_refresh">Refresh</string>
+    <string name="app_more_options">More options</string>
+    <string name="app_how_to_connect">How to connect</string>
+    <string name="app_disconnect">Disconnect</string>
+    <string name="app_back_to_settings">Back to settings</string>
+    <string name="app_terminal_title">Terminal</string>
+    <string name="connect_reconnecting_try">Connection lost. Reconnecting (try %1$d of %2$d)…</string>
+    <string name="connect_reading_slot">Reading slot %1$d of %2$d…</string>
+    <string name="connect_reading">Reading…</string>
+    <string name="connect_searching">Searching…</string>
+    <string name="connect_stop">Stop</string>
+    <string name="connect_ble_permission_off_title">Bluetooth permission is off</string>
+    <string name="connect_ble_permission_off_body">The app needs the Nearby devices permission to find your Tiny.</string>
+    <string name="connect_open_settings">Open settings</string>
+    <string name="connect_section_bluetooth">Bluetooth</string>
+    <string name="connect_ble_intro">Unplug USB data, press a button on the Tiny to wake it, then scan. First time? Pairing needs button A held, so read the guide.</string>
+    <string name="connect_connect_saved">Connect %1$s</string>
+    <string name="connect_forget">Forget</string>
+    <string name="connect_stop_scan">Stop scan</string>
+    <string name="connect_scan">Scan for Tiny</string>
+    <string name="connect_no_tiny_found">No Tiny found. Press a button on the Tiny to wake it, then scan again. It\'s only visible for a few seconds.</string>
+    <string name="connect_nearby_devices">Nearby Bluetooth devices</string>
+    <string name="connect_tinies_nearby">Tinies nearby</string>
+    <string name="connect_unnamed">(unnamed)</string>
+    <string name="connect_tap_to_connect">Tap to connect</string>
+    <string name="connect_signal">Signal</string>
+    <string name="connect_show_only_tinies">Show only Tinies</string>
+    <string name="connect_show_all_devices">Show all Bluetooth devices (%1$d)</string>
+    <string name="connect_section_usb">USB</string>
+    <string name="connect_usb_intro">Plug the Tiny Pro into the phone with a USB-C OTG cable; the app opens automatically.</string>
+    <string name="connect_usb">Connect USB</string>
+
+    <!-- Shared (more) -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_atqa">ATQA</string>
+    <string name="common_sak">SAK</string>
+    <string name="size_kb">%1$d KB</string>
+    <string name="size_kb_decimal">%1$.1f KB</string>
+    <plurals name="size_bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
+
+    <!-- Slots tab (SlotsScreen.kt) -->
+    <string name="slots_intro">The highlighted slot is the card the Tiny acts as (its LED is lit). Tap another slot to switch.</string>
+    <string name="slots_reader_mode_title">The Tiny is in reader mode</string>
+    <string name="slots_reader_mode_body">It reads cards but won\'t open doors until it acts as a card again (LEDs 4 and 5 are lit together).</string>
+    <string name="slots_act_as_slot_again">Act as slot %1$d again</string>
+    <string name="slots_load_file_title">Load a file into slot %1$d</string>
+    <string name="slots_load_library_empty">Your library is empty. Back up a slot or import a file in the Library tab first.</string>
+    <string name="slots_load_too_big">Too big for a %1$s slot</string>
+    <string name="slots_load_confirm_title">Load into slot %1$d?</string>
+    <string name="slots_load_confirm_uid_suffix">\u0020· UID %1$s</string>
+    <string name="slots_load_confirm_body">Slot %1$d (%2$s) is replaced by %3$s.</string>
+    <string name="slots_load">Load</string>
+    <string name="slots_erase_confirm_title">Erase slot %1$d?</string>
+    <string name="slots_erase_confirm_body">Slot %1$d becomes Empty and its card data is deleted. This can\'t be undone. Back it up first if you might need it.</string>
+    <string name="slots_erase">Erase</string>
+    <string name="slots_state_active">Active</string>
+    <string name="slots_make_active">Make active</string>
+    <string name="slots_reader_config_hint">Reads cards; doesn\'t act as one</string>
+    <string name="slots_uid_value">UID %1$s</string>
+    <string name="slots_read_only">Read-only</string>
+    <string name="slots_active_badge">ACTIVE</string>
+    <string name="slots_back_up">Back up</string>
+    <string name="slots_load_file">Load file…</string>
+    <string name="slots_erase_ellipsis">Erase…</string>
+    <string name="slots_card_type">Card type</string>
+    <string name="slots_change_type_title">Change card type?</string>
+    <string name="slots_change_type_body">Slot %1$d becomes %2$s. Its card data may no longer match the new type. Back it up first if unsure.</string>
+    <string name="slots_change">Change</string>
+    <string name="slots_memory">Memory</string>
+    <string name="slots_card_identity">Card identity</string>
+    <plurals name="slots_uid_field_label">
+        <item quantity="one">UID (%1$d byte)</item>
+        <item quantity="other">UID (%1$d bytes)</item>
+    </plurals>
+    <string name="slots_random_uid">Fill in a random UID</string>
+    <string name="slots_handshake_values">Handshake values</string>
+    <string name="slots_handshake_hint">ATQA/SAK are the values readers use to recognise the card family. Standard Classic 1K: ATQA 0004, SAK 08.</string>
+    <string name="slots_save_changes">Save changes</string>
+    <string name="slots_discard">Discard</string>
+    <string name="slots_read_only_hint">Reject writes from readers</string>
+    <string name="slots_use_stored_atqa_sak">Use stored ATQA/SAK</string>
+    <string name="slots_use_stored_atqa_sak_hint">Use the ATQA/SAK saved in this slot\'s card data instead of the standard values (MIFARE Classic only).</string>
+    <string name="slots_card_settings_help">What do these card settings mean?</string>
+
+    <!-- Shared (more) -->
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <string name="common_clear">Clear</string>
+
+    <!-- Reader tab (ReaderScreen.kt) -->
+    <string name="reader_advanced_tools">Advanced reader tools</string>
+    <string name="reader_advanced_tools_summary">Continuous watching, raw reader commands and the command log.</string>
+    <string name="reader_idle_title">Read a card</string>
+    <string name="reader_idle_body">The Tiny switches to its built-in reader. Your 8 slots aren\'t changed, but the Tiny won\'t act as a card until you switch back.</string>
+    <string name="reader_preparing">Preparing reader…</string>
+    <string name="reader_start_reading">Start reading</string>
+    <string name="reader_scanning_title">Hold a card on the Tiny</string>
+    <string name="reader_scanning_body">Lay it flat on the front of the Tiny and keep it still for a second.</string>
+    <string name="reader_scanning_keep_watching">Keep watching is on: the reader keeps running after each card.</string>
+    <string name="reader_result_copied_title">Slot %1$d is now this card</string>
+    <string name="reader_result_copy_failed_title">Copy failed</string>
+    <string name="reader_result_copying_title">Copying to slot %1$d…</string>
+    <string name="reader_result_read_title">Card read</string>
+    <string name="reader_your_card_badge">YOUR CARD</string>
+    <string name="reader_copy_uid">Copy UID</string>
+    <string name="reader_atqa_sak">ATQA %1$s · SAK %2$s</string>
+    <string name="reader_copying_keep_card">Keep the card on the Tiny.</string>
+    <string name="reader_copied_body">The Tiny is now acting as this card. Hold it to the reader to use it.</string>
+    <string name="reader_copied_body_classic">The Tiny is now acting as this card. Hold it to the reader to use it. Only the card type and UID were copied: doors that check card data need a full backup.</string>
+    <string name="reader_view_slot">View slot %1$d</string>
+    <string name="reader_read_another">Read another card</string>
+    <string name="reader_copy_failed_body">%1$s Slot %2$d was put back the way it was.</string>
+    <string name="reader_try_again">Try again</string>
+    <string name="reader_can_copy_classic">The Tiny can copy this card. It copies the card type and UID: doors that only check the UID will work, ones that check card data need a full backup.</string>
+    <string name="reader_can_copy">The Tiny can copy this card.</string>
+    <string name="reader_copy_to_slot">Copy to a slot…</string>
+    <string name="reader_remember_card">Remember this card</string>
+    <string name="reader_keep_watching">Keep watching</string>
+    <string name="reader_keep_watching_hint">Keep reading after each card, and buzz when your remembered card is placed</string>
+    <string name="reader_tools_stop_first">Stop reading to use these tools.</string>
+    <string name="reader_tools_start_first">Start reading first to use these tools.</string>
+    <string name="reader_identify_once">Identify once</string>
+    <string name="reader_dump_mfu">Read Ultralight/NTAG memory</string>
+    <string name="reader_calibrate">Calibrate reader antenna</string>
+    <plurals name="reader_save_memory">
+        <item quantity="one">Save memory to Library (%1$d byte)</item>
+        <item quantity="other">Save memory to Library (%1$d bytes)</item>
+    </plurals>
+    <string name="reader_remembered_card">Remembered card: %1$s</string>
+    <string name="reader_remembered_card_with_type">Remembered card: %1$s · %2$s</string>
+    <string name="reader_command_log">Command log</string>
+    <string name="reader_copy_dialog_title">Copy to which slot?</string>
+    <string name="reader_copy_dialog_body">The slot you pick is replaced by this card and becomes active, so the Tiny acts as this card.</string>
+    <string name="reader_copy_dialog_legal">Only copy cards you own or are allowed to copy.</string>
+    <string name="reader_copy_dialog_same_card">Slot %1$d already has this UID. You may not need another copy.</string>
+    <string name="reader_copy_uid_only">UID only</string>
+    <string name="reader_copy_uid_memory">UID + memory</string>
+    <string name="reader_copy_slots_not_loaded">Slots aren\'t loaded yet.</string>
+    <string name="reader_copy_slot_item">Slot %1$d · %2$s</string>
+    <string name="reader_copy_slot_already">UID %1$s · already this card</string>
+    <string name="reader_copy_slot_uid_replaced">UID %1$s · will be replaced</string>
+    <string name="reader_copy_slot_replaced">will be replaced</string>
+    <string name="reader_copy_to_slot_n">Copy to slot %1$d</string>
+    <string name="reader_pick_slot">Pick a slot</string>
+
+    <!-- Shared (more) -->
+    <string name="common_close">Close</string>
+
+    <!-- Library tab (DumpsScreen.kt) -->
+    <string name="library_intro">Card backups saved on this phone. Import .bin/.mfd/.dump or hex text (.eml), or use “Back up” on a slot.</string>
+    <string name="library_empty_title">No saved cards yet</string>
+    <string name="library_empty_body">Back up a slot from the Slots tab, or import a .bin/.mfd/.eml file with the button below.</string>
+    <string name="library_show_actions">Show actions</string>
+    <string name="library_actions">Actions</string>
+    <string name="library_load_into_slot">Load into a slot…</string>
+    <string name="library_export_bin">Export .bin…</string>
+    <string name="library_export_eml">Export .eml (hex text)…</string>
+    <string name="library_rename_ellipsis">Rename…</string>
+    <string name="library_view_raw">View raw data</string>
+    <string name="library_delete_ellipsis">Delete…</string>
+    <string name="library_import">Import</string>
+    <string name="library_rename_title">Rename file</string>
+    <string name="library_rename">Rename</string>
+    <string name="library_delete_title">Delete %1$s?</string>
+    <string name="library_delete_body">The file is removed from this phone. Export it first if you want to keep a copy.</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_load_title">Load into which slot?</string>
+    <string name="library_load_body">The slot\'s card data is replaced by %1$s.</string>
+    <string name="library_load_no_slot_fits">No slot is big enough for this %1$s file. In the Slots tab, set a slot\'s card type to %2$s first.</string>
+    <string name="library_load_no_memory">No card memory: set a card type first</string>
+    <string name="library_load_too_small">Too small for this file (%1$s)</string>
+    <string name="library_load_empty">Empty</string>
+    <string name="library_load_into_slot_n">Load into slot %1$d</string>
+    <string name="library_unknown_type">unknown type</string>
+
+    <!-- Shared (more) -->
+    <string name="common_yes">Yes</string>
+    <string name="common_no">No</string>
+
+    <!-- Settings tab (DeviceScreen.kt) -->
+    <string name="settings_button_a_press">A · press</string>
+    <string name="settings_button_a_hold">A · hold</string>
+    <string name="settings_button_b_press">B · press</string>
+    <string name="settings_button_b_hold">B · hold</string>
+    <string name="settings_led_green">Green LED</string>
+    <string name="settings_led_red">Red LED</string>
+    <string name="settings_section_status">Status</string>
+    <string name="settings_firmware">Firmware</string>
+    <string name="settings_firmware_summary">%1$s · %2$s · built %3$s</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_battery">Battery</string>
+    <string name="settings_battery_charging">Charging (USB)</string>
+    <string name="settings_battery_pct_mv">%1$d%% (%2$d mV)</string>
+    <string name="settings_battery_mv">%1$d mV</string>
+    <string name="settings_reader_nearby">Reader nearby</string>
+    <string name="settings_active_slot">Active slot</string>
+    <string name="settings_active_slot_reader">Card reader (hidden slot 9)</string>
+    <string name="settings_log_memory">Log memory</string>
+    <string name="settings_log_memory_free">%1$.1f KB free</string>
+    <string name="settings_section_buttons">Buttons</string>
+    <string name="settings_buttons_hint">A is the left button, B the right one.</string>
+    <string name="settings_section_leds">LEDs</string>
+    <string name="settings_led_mode">Show the active slot on the LEDs</string>
+    <string name="settings_led_mode_hint">On: the slot LEDs show which slot is active. Off: the green and red LEDs show the events you pick.</string>
+    <string name="settings_section_antenna">Reader antenna</string>
+    <string name="settings_reader_field">Reader field</string>
+    <string name="settings_reader_field_hint">Turns the 13.56 MHz field on or off. The Reader tab handles this for you.</string>
+    <string name="settings_threshold">Reader threshold</string>
+    <string name="settings_threshold_value">Reader threshold: %1$d</string>
+    <string name="settings_threshold_hint">How strong a card\'s signal must be to count. “Calibrate reader antenna” in the Reader tab sets it for you.</string>
+    <string name="settings_threshold_lower">Lower threshold by 10</string>
+    <string name="settings_threshold_raise">Raise threshold by 10</string>
+    <string name="settings_section_classic">MIFARE Classic</string>
+    <string name="settings_uidmode">Magic-card backdoor (UIDMODE)</string>
+    <string name="settings_uidmode_hint">Global · lets magic-card tools read/write Classic cards without keys. Keep off for normal cards.</string>
+    <string name="settings_uidmode_note">Applies to every MIFARE Classic slot. It does not change the UID itself.</string>
+    <string name="settings_what_is_this">What is this?</string>
+    <string name="settings_section_logging">Logging</string>
+    <string name="settings_log_mode">Log mode</string>
+    <string name="settings_log_export">Export log file…</string>
+    <string name="settings_log_save">Save log to flash</string>
+    <string name="settings_log_saving">Saving the log…</string>
+    <string name="settings_log_saved">Log saved to flash</string>
+    <string name="settings_log_clear">Clear log…</string>
+    <string name="settings_log_clear_title">Clear the log?</string>
+    <string name="settings_log_clear_body">All log entries stored on the Tiny are deleted.</string>
+    <string name="settings_log_clear_confirm">Clear log</string>
+    <string name="settings_log_clearing">Clearing the log…</string>
+    <string name="settings_log_cleared">Log cleared</string>
+    <string name="settings_section_device">Device</string>
+    <string name="settings_device_persist_note">Slot changes made in this app are saved on the Tiny straight away, so they survive a reboot or a flat battery.</string>
+    <string name="settings_reboot">Reboot Tiny…</string>
+    <string name="settings_reboot_title">Reboot the Tiny?</string>
+    <string name="settings_reboot_body">The Bluetooth connection drops; the app reconnects when the Tiny is back.</string>
+    <string name="settings_reboot_confirm">Reboot</string>
+    <string name="settings_rebooting">Rebooting…</string>
+    <string name="settings_reboot_done">The Tiny is rebooting</string>
+    <string name="settings_terminal_hint">Send raw commands to the Tiny and see every reply. For experts.</string>
+    <string name="settings_open_terminal">Open terminal</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_app_version">App version</string>
+    <string name="settings_about_privacy">Privacy: the app has no internet access. It collects nothing and sends nothing anywhere. Card backups stay on this phone and are not included in Android cloud backups.</string>
+    <string name="settings_about_not_affiliated">Not affiliated with RfidResearchGroup / ProxGrind, the makers of the Chameleon Tiny.</string>
+    <string name="settings_licenses">Open-source licenses</string>
+    <string name="settings_licenses_body">This app uses Android Jetpack (AndroidX: Compose, Material 3, Activity, Lifecycle, Core) and Kotlin coroutines, all under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).\n\nCard names follow the ChameleonMini firmware\'s identification table (GPL-3.0); no firmware code is included.</string>
+
+    <!-- Firmware button actions (DeviceScreen.kt buttonActionName) -->
+    <string name="button_action_none">Nothing</string>
+    <string name="button_action_uid_random">Random UID</string>
+    <string name="button_action_uid_left_increment">UID +1 (first byte)</string>
+    <string name="button_action_uid_right_increment">UID +1 (last byte)</string>
+    <string name="button_action_uid_left_decrement">UID −1 (first byte)</string>
+    <string name="button_action_uid_right_decrement">UID −1 (last byte)</string>
+    <string name="button_action_cycle_settings">Next slot</string>
+    <string name="button_action_cycle_settings_dec">Previous slot</string>
+    <string name="button_action_store_mem">Save slot to flash</string>
+    <string name="button_action_recall_mem">Restore slot from flash</string>
+    <string name="button_action_toggle_field">Reader field on/off</string>
+    <string name="button_action_store_log">Save log to flash</string>
+    <string name="button_action_clear_log">Clear log</string>
+    <string name="button_action_clone">Copy card on top (UID)</string>
+    <string name="button_action_clone_mfu">Copy Ultralight on top (UID + memory)</string>
+
+    <!-- Firmware LED functions (DeviceScreen.kt ledFunctionName) -->
+    <string name="led_function_none">Off</string>
+    <string name="led_function_powered">Powered on</string>
+    <string name="led_function_terminal_conn">App connected</string>
+    <string name="led_function_terminal_rxtx">App sending/receiving</string>
+    <string name="led_function_setting_change">Slot changed</string>
+    <string name="led_function_memory_stored">Saved to flash</string>
+    <string name="led_function_memory_changed">Card data changed</string>
+    <string name="led_function_codec_rx">Card data received</string>
+    <string name="led_function_codec_tx">Card data sent</string>
+    <string name="led_function_field_detected">Reader detected</string>
+    <string name="led_function_logmem_full">Log memory full</string>
+
+    <!-- Firmware log modes (DeviceScreen.kt logModeName) -->
+    <string name="log_mode_off">Off</string>
+    <string name="log_mode_memory">Record to memory</string>
+    <string name="log_mode_live">Live (to the app)</string>
+
+    <!-- Terminal (TerminalScreen.kt) -->
+    <string name="terminal_clear">Clear terminal</string>
+    <string name="terminal_placeholder">Command, e.g. CONFIG=?</string>
+    <string name="terminal_send">Send</string>
+
+    <!-- Pairing guide and pairing card (PairingGuide.kt) -->
+    <string name="pairing_step_unplug">Unplug the Tiny\'s USB data cable. A power-only charger is fine. While it is receiving USB data, the Tiny ignores Bluetooth.</string>
+    <string name="pairing_step_wake">Press any button on the Tiny to wake it. It only advertises for a few seconds, so tap Scan right away.</string>
+    <string name="pairing_step_tap_device">Tap \"ChameleonTiny\" in the list.</string>
+    <string name="pairing_step_hold_a">When the app says so, press and HOLD button A (the left button) and keep holding it.</string>
+    <string name="pairing_step_confirm">Android shows a \"Pair\" dialog. Tap Pair within 1-2 seconds, while you are still holding A.</string>
+    <string name="pairing_step_release">Let go of A when the slot list appears. The phone remembers the Tiny and reconnects automatically from then on.</string>
+    <string name="pairing_failed_title">Pairing didn\'t finish</string>
+    <string name="pairing_title">How to connect your Tiny Pro</string>
+    <string name="pairing_failed_body">The Tiny only accepts pairing while button A is held, and it gives up after 1-2 seconds. Usually the second try works.</string>
+    <string name="pairing_once">You only need to pair once.</string>
+    <string name="pairing_step_number">%1$d.</string>
+    <string name="pairing_still_failing">Still failing? In Android Settings → Connected devices, forget \"ChameleonTiny\" and try again. Only one phone or PC can be connected at a time, so switch off Bluetooth on other devices paired with the Tiny.</string>
+    <string name="pairing_without_bluetooth">Without Bluetooth: plug the Tiny into the phone with a USB-C OTG cable.</string>
+    <string name="pairing_card_hold_title">Press and HOLD button A (left) now</string>
+    <string name="pairing_card_hold_body">Keep holding it. Pairing starts in %1$d s.</string>
+    <string name="pairing_card_confirm_title">Keep holding A and tap \"Pair\"</string>
+    <string name="pairing_card_confirm_body">Confirm Android\'s pairing dialog right away. The Tiny waits only 1-2 seconds.</string>
+    <string name="pairing_diagram_description">Diagram: button A is on the left, button B on the right. Hold A.</string>
+    <string name="pairing_diagram_hold">HOLD</string>
+    <string name="pairing_diagram_caption">Seen from the front: A left, B right</string>
+</resources>

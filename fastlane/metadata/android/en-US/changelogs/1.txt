@@ -1,0 +1,6 @@
+First release.
+• Slots: view, switch, edit, back up, load, erase (saved on the Tiny straight away)
+• Card reader: identifies the card, copies it into a slot
+• Library of card backups: import/export .bin .mfd .dump .eml
+• Plain-language settings, terminal for experts
+• Bluetooth pairing guide; auto-reconnect
