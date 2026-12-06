@@ -1,0 +1,1 @@
+Battery fix: the app no longer keeps the Tiny awake while it's in the background. It stops polling right away and disconnects Bluetooth after 1 minute, so the Tiny can sleep. It reconnects when you come back.

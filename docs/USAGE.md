@@ -19,7 +19,9 @@ all in the terminal (Settings → Open terminal).
 - **USB:** plug the Tiny into the phone with a USB-C OTG cable. The app opens and connects.
   After USB data, BLE input is ignored until the Tiny is power-cycled (see BLE-PAIRING.md).
 
-While connected, the app refreshes battery / field RSSI every 5 s.
+While connected and on screen, the app refreshes battery / field RSSI every 5 s. When the app goes
+to the background it stops refreshing, and after 1 minute it disconnects Bluetooth so the Tiny can
+sleep (not during a running operation, and never over USB). Back in the app, it reconnects by itself.
 
 ## Slots
 

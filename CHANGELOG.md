@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-06)
+- **Battery:** the app no longer keeps the Tiny busy while it's in the background. Polling stops
+  right away, and after 1 minute the Bluetooth link is dropped so the Tiny can sleep; the app
+  reconnects when you come back. Before, a backgrounded app kept the Tiny awake for hours.
+
 ## 1.0 (2026-12-06)
 - **Pairing fix:** the app no longer swallows Android's pairing request (`abortBroadcast`), which
   hid the system "Pair" dialog. Android 17 refuses the silent confirmation, so that dialog is the

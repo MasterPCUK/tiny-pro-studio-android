@@ -360,6 +360,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 refreshAll()
                 _state.update { it.copy(conn = Conn.Connected, pairing = null) }
                 startPolling()
+                // Connected while the app is in the background (e.g. a reconnect): start the countdown again.
+                if (inBackground) onAppBackground()
             } catch (e: Exception) {
                 addTerm(TermLine(Dir.ERR, "Connect failed: ${e.message}"))
                 toast(
@@ -389,13 +391,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         reason?.let { addTerm(TermLine(Dir.INFO, it)); toast(it) }
     }
 
+    // ------------------------------------------------------------- app in background
+
+    private var inBackground = false
+    private var backgroundJob: Job? = null
+    private var reconnectOnForeground = false
+
+    /**
+     * The app left the screen. Polling stops at once; after [BACKGROUND_DISCONNECT_MS] the Bluetooth
+     * link is dropped so the Tiny can sleep (a connected app kept it awake for hours). Never in the
+     * middle of an operation, and never USB (the phone powers the Tiny then).
+     */
+    fun onAppBackground() {
+        inBackground = true
+        backgroundJob?.cancel()
+        backgroundJob = viewModelScope.launch {
+            delay(BACKGROUND_DISCONNECT_MS)
+            while (_state.value.busy != null || _state.value.readingDevice || _state.value.conn == Conn.Connecting) delay(1000)
+            if (reconnectJob?.isActive == true) {
+                reconnectJob?.cancel()
+                reconnectOnForeground = true
+            }
+            if (_state.value.conn == Conn.Connected && transport is BleTransport) {
+                reconnectOnForeground = true
+                disconnect(null)
+                addTerm(TermLine(Dir.INFO, "App in background: Bluetooth disconnected to save the Tiny's battery"))
+            }
+        }
+    }
+
+    /** Back on screen: reconnect if the link was dropped for being in the background. */
+    fun onAppForeground() {
+        inBackground = false
+        backgroundJob?.cancel(); backgroundJob = null
+        if (reconnectOnForeground) {
+            reconnectOnForeground = false
+            autoConnect()
+        }
+    }
+
     private fun startPolling() {
         poller?.cancel()
         poller = viewModelScope.launch {
             while (isActive) {
                 delay(5000)
                 val d = dev ?: break
-                if (_state.value.busy != null) continue
+                if (_state.value.busy != null || inBackground) continue
                 runCatching {
                     // Background poll: keep it out of the terminal log.
                     val rssi = d.get("RSSI", trace = false).trim()
@@ -1036,6 +1077,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val SLOT_COUNT = 8
         /** Hidden extra setting (Settings[SETTINGS_COUNT]); firmware allows only the reader config there. */
         const val RECONNECT_TRIES = 5
+        /** How long the app may sit in the background before the Bluetooth link is dropped. */
+        const val BACKGROUND_DISCONNECT_MS = 60_000L
         const val READER_SLOT = 9
         const val PREF_BLE_ADDR = "ble_addr"
         const val PREF_BLE_NAME = "ble_name"
