@@ -1,0 +1,2 @@
+# PC helper scripts: keep them out of GitHub's language statistics (the app is Kotlin)
+tools/** linguist-vendored
