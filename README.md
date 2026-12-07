@@ -41,7 +41,9 @@ The Tiny Pro only pairs while **button A (the left button)** is held.
 
 - Chameleon Tiny Pro over Bluetooth LE or USB; Chameleon Tiny (non-Pro) over USB.
 - ChameleonMini **RevG** firmware: the official ProxGrind firmware and custom RevG builds.
-  Tested on a Tiny Pro with both.
+  Tested on a Tiny Pro with both. The matching custom firmware (with the 7-byte/4K detection
+  logging that powers key recovery) is at
+  **[chameleon-tiny-pro-firmware](https://github.com/MasterPCUK/chameleon-tiny-pro-firmware)**.
 - Android 8.0 or newer.
 
 ## Docs
