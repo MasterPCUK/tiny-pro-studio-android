@@ -6,14 +6,14 @@ rebuild, flash and restore it.
 ## What is on the device
 
 ```
-VERSION? -> ChameleonMini RevG compiled at 260830 21:13:57(f524d97) using LUFA 151115 with AVR-GCC 16.1.0.
+VERSION? -> ChameleonMini RevG compiled at 261206 21:13:49(cfa533c) using LUFA 151115 with AVR-GCC 16.2.0.
 ```
 
 | | |
 |---|---|
 | MCU | ATxmega128A4U (AVR) |
 | Base | [RfidResearchGroup/ChameleonMini](https://github.com/RfidResearchGroup/ChameleonMini), branch `proxgrind`, commit **f524d97** |
-| Local changes | MIFARE Classic auth UID buffer fix, reader clone UID fix (both 2026-08-30) |
+| Local changes | MIFARE Classic auth UID buffer fix, reader clone UID fix (2026-08-30); 7-byte/4K detection configs, 7-byte SAKMODE offsets and 4K detection-logging fix (2026-12-06) |
 | Extra commands vs. stock RevG | `UIDMODE`, `SAKMODE`, `LEDMODE`, `DETECTION`, `BAUDRATE`, `CLONE`, `CLONE_MFU` (from the proxgrind branch) |
 | Slots | 8 physical slots, 8 KB card memory each. `SETTING=9` is a hidden extra slot with no memory; the app ignores it |
 | BLE | Separate FN Star BLE module (fw 2020-03-29 V2.1) bridged to the AVR UART. See [BLE-PAIRING.md](BLE-PAIRING.md) |
@@ -27,11 +27,13 @@ Local checkout: `~/Development/ChameleonMini`, branch **`tinypro`**, on top of u
 |---|---|
 | Tiny Pro: fixes and tooling in the running build | Source changes in the **flashed** build, plus `Software/chambackup.py`, tests, udev rules |
 | Diagnostics: UARTSTAT command | BLE UART debug command. **Not** in the flashed build |
-| Prebuilt firmware currently on the Tiny Pro | `Firmware/build-backup-f524d97-20260830/` with `.hex`, `.eep`, `.bin`, `.elf` and `SHA256SUMS` |
+| Prebuilt rollback firmware | `Firmware/build-backup-f524d97-20260830/` with `.hex`, `.eep`, `.bin`, `.elf` and `SHA256SUMS` |
+| Current build | `Firmware/Chameleon-Mini/Chameleon-RevG.hex` / `.eep`, built from `tinypro` with the 7-byte/4K detection changes |
 | Slot settings snapshot 2026-12-05 | `Dumps/backup-20261205/meta.json`: global settings + per-slot CONFIG/UID/ATQA/SAK/size. **No card data**: memory dumps are deliberately not committed (kept local only, listed in `.git/info/exclude`) |
 
-**Flash the prebuilt `.hex`.** Don't rebuild unless you want changes: a rebuild with a
-different compiler produces a different binary.
+Flash the current `Firmware/Chameleon-Mini/Chameleon-RevG.hex` for the 7-byte/4K detection
+support. The `build-backup-f524d97-20260830` files are the previous known-good build for
+rollback. Rebuilding with a different compiler produces a different binary.
 
 ## Back up the slots first (always)
 

@@ -18,6 +18,10 @@ slots, read and copy your own cards and key fobs, and keep backups, over **Bluet
 - **Reader:** put a card on the Tiny and the app tells you what it is: MIFARE Classic Mini / 1K / 4K
   (4- and 7-byte UID), Ultralight / NTAG, DESFire, smart cards, ID cards and bank cards. It also
   says whether the Tiny can act as that card. **Copy to a slot** in two taps.
+- **Key recovery:** recover the MIFARE Classic sector keys a reader uses (mfkey32) from the
+  Tiny's detection log, entirely on the phone. Supports 1K/4K cards with 4- and 7-byte UIDs.
+  No server. Read the physical card with the phone's NFC, patch the keys into the dump, and load
+  it into a slot (empty slots can be configured from the dump) — no PC.
 - **Library:** card backups on the phone; import and export `.bin` / `.mfd` / `.dump` / `.eml`.
 - **Settings:** button actions, LEDs, reader antenna, logging, in plain words. Raw terminal for experts.
 - **Pairing guide** for the Tiny Pro's unusual Bluetooth pairing (hold button A).
@@ -75,5 +79,6 @@ tools/        PC-side helpers
 
 ## License
 
-[GPL-3.0](LICENSE). Not affiliated with RfidResearchGroup / ProxGrind, the makers of the
+[GPL-3.0](LICENSE). MIFARE Classic key recovery is a Kotlin port of crapto1 / mfkey32 from the
+Proxmark3 project (GPL-3.0). Not affiliated with RfidResearchGroup / ProxGrind, the makers of the
 Chameleon Tiny. "Chameleon" is used only to describe compatibility.

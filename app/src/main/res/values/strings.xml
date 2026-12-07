@@ -29,6 +29,12 @@
     <string name="busy_exporting_log">Exporting the log…</string>
     <string name="busy_exporting_log_kb">Exporting the log… %1$d KB</string>
     <string name="busy_copying_to_slot">Copying to slot %1$d</string>
+    <string name="busy_key_detection_start">Starting key detection…</string>
+    <string name="busy_key_detection_download">Downloading detection log…</string>
+    <string name="busy_key_detection_download_kb">Downloading detection log… %1$d KB</string>
+    <string name="busy_key_detection_cancel">Leaving detection mode…</string>
+    <string name="busy_key_recovery">Recovering keys…</string>
+    <string name="busy_key_recovery_progress">Recovering keys… %1$d of %2$d</string>
 
     <!-- Error explanations (AppViewModel.humanError) -->
     <string name="error_timeout">The Tiny didn\'t answer in time. Keep the card still on the Tiny and try again.</string>
@@ -61,7 +67,20 @@
     <string name="vm_slot_saved">Slot %1$d saved</string>
     <string name="vm_slot_erased">Slot %1$d erased</string>
     <string name="vm_slot_backed_up">Slot %1$d backed up to the Library</string>
+    <string name="keyrecovery_finish_first">Finish key detection first (Reader → Recover a reader\'s keys).</string>
+    <string name="keyrecovery_started">Detection mode on. Tap the Tiny on the reader at least twice.</string>
+    <string name="keyrecovery_status_started">Tap the Tiny on the reader at least twice, then press Finish and recover keys.</string>
+    <string name="keyrecovery_status_not_enough">Only %1$d usable authentication attempts logged. Tap the Tiny on the reader again.</string>
+    <string name="keyrecovery_error_not_enough">Not enough attempts yet. Tap the reader two or more times, then try again.</string>
+    <string name="keyrecovery_status_recovering">Recovering keys…</string>
+    <string name="keyrecovery_status_done">Recovered keys: %1$d</string>
+    <string name="keyrecovery_status_none">No keys recovered.</string>
+    <string name="keyrecovery_error_none">No key found. You need at least two taps per key, and the reader must use MIFARE Classic authentication.</string>
+    <string name="keyrecovery_toast_done">Recovered keys: %1$d</string>
+    <string name="keyrecovery_toast_none">No keys recovered</string>
+    <string name="keyrecovery_cancelled">Detection mode off</string>
     <string name="vm_file_too_big">%1$s is %2$s KB, too big for slot %3$d (%4$s KB). Change the slot\'s card type first.</string>
+    <string name="vm_uid_size_mismatch">This dump has a %1$d-byte UID, but slot %3$d uses %2$d-byte UIDs. Choose a matching slot or set its card type first.</string>
     <string name="vm_loaded_into_slot">Loaded %1$s into slot %2$d</string>
     <string name="vm_reader_start_failed">Couldn\'t start the reader. Is the Tiny still connected?</string>
     <string name="vm_tap_start_reading_first">Tap Start reading first.</string>
@@ -190,7 +209,7 @@
 
     <!-- Reader tab (ReaderScreen.kt) -->
     <string name="reader_advanced_tools">Advanced reader tools</string>
-    <string name="reader_advanced_tools_summary">Continuous watching, raw reader commands and the command log.</string>
+    <string name="reader_advanced_tools_summary">Continuous watching, key recovery, raw reader commands and the command log.</string>
     <string name="reader_idle_title">Read a card</string>
     <string name="reader_idle_body">The Tiny switches to its built-in reader. Your 8 slots aren\'t changed, but the Tiny won\'t act as a card until you switch back.</string>
     <string name="reader_preparing">Preparing reader…</string>
@@ -244,11 +263,72 @@
     <string name="reader_copy_to_slot_n">Copy to slot %1$d</string>
     <string name="reader_pick_slot">Pick a slot</string>
 
+    <!-- Key recovery (mfkey32) -->
+    <string name="keyrecovery_app_title">Key recovery</string>
+    <string name="keyrecovery_title">Recover a reader\'s keys</string>
+    <string name="keyrecovery_intro">MIFARE Classic readers authenticate with a key. The Tiny can pretend to be your card, record the reader\'s authentication attempts, and the app can recover the key offline with mfkey32. No server is used.</string>
+    <string name="keyrecovery_legal">Use this only on readers and cards you own or are allowed to test.</string>
+    <string name="keyrecovery_choose_slot">Slot to use for detection</string>
+    <string name="keyrecovery_choose_slot_hint">The slot\'s UID is what the reader will see. Pick a slot that already has the same UID as the card you want to clone. 4- and 7-byte UIDs are supported.</string>
+    <string name="keyrecovery_slot_no_uid">No UID set</string>
+    <string name="keyrecovery_slot_uid">UID %1$s</string>
+    <string name="keyrecovery_slot_uid_not_supported">UID %1$s · needs a 4- or 7-byte UID and matching detection firmware</string>
+    <string name="keyrecovery_no_valid_slot">No slot can be used for detection. Read the card and copy it to a slot first, then come back. 7-byte detection needs firmware with MF_DETECTION_1K_7B (or MF_DETECTION_4K_7B).</string>
+    <string name="keyrecovery_need_uid">Detection needs a slot with a 4- or 7-byte UID.</string>
+    <string name="keyrecovery_firmware_missing">This firmware does not have %1$s. Update the Tiny firmware to use this slot.</string>
+    <string name="keyrecovery_slot_warning">Slot %1$d will temporarily switch to the matching detection mode. Its UID, SAK mode and saved card data are not changed; the card type is restored afterwards.</string>
+    <string name="keyrecovery_sakmode_standard">Uses the slot\'s standard ATQA/SAK (SAKMODE=0).</string>
+    <string name="keyrecovery_sakmode_stored">Uses the slot\'s stored ATQA/SAK (SAKMODE=1). If the reader ignores the Tiny, turn this off in Slots and retry.</string>
+    <string name="keyrecovery_card_uid">Card UID %1$s</string>
+    <string name="keyrecovery_start">Start detection</string>
+    <string name="keyrecovery_active_title">Detection mode is on</string>
+    <string name="keyrecovery_active_body">Tap the Tiny on the reader (door lock) at least twice, then come back and press Finish. Each tap logs the reader\'s authentication attempts. You can unplug the Tiny for this and plug it back in before pressing Finish — the log stays on the Tiny. If Android asks for USB permission again, allow it.</string>
+    <string name="keyrecovery_finish">Finish and recover keys</string>
+    <string name="keyrecovery_cancel">Cancel detection</string>
+    <string name="keyrecovery_attempts">Usable authentication attempts: %1$d</string>
+    <string name="keyrecovery_nested">Nested attempts skipped: %1$d</string>
+    <string name="keyrecovery_results_title">Recovered keys</string>
+    <string name="keyrecovery_result_item">Auth UID %1$s · Sector %2$d · Key %3$s</string>
+    <string name="keyrecovery_copy_key">Copy key</string>
+    <string name="keyrecovery_copy_all">Copy all keys</string>
+    <string name="keyrecovery_start_over">Start over</string>
+    <string name="keyrecovery_open">Recover a reader\'s keys…</string>
+    <string name="keyrecovery_summary">mfkey32 key recovery from a reader</string>
+    <string name="keyrecovery_active_banner">Key detection is on for slot %1$d.</string>
+    <string name="keyrecovery_open_active">Open key recovery</string>
+    <string name="keyrecovery_requirements">Requirements: a MIFARE Classic reader, at least two taps per key, and a slot whose UID matches the card. Detection supports 4- and 7-byte UIDs on MIFARE Classic 1K and 4K cards. The slot\'s ATQA/SAK setting is preserved.</string>
+    <string name="keyrecovery_no_internet">The recovery runs on this phone. The app has no internet permission.</string>
+
     <!-- Shared (more) -->
     <string name="common_close">Close</string>
 
     <!-- Library tab (DumpsScreen.kt) -->
     <string name="library_intro">Card backups saved on this phone. Import .bin/.mfd/.dump or hex text (.eml), or use “Back up” on a slot.</string>
+    <string name="library_read_nfc">Read card with phone…</string>
+
+    <!-- Reading a MIFARE Classic card through the phone's NFC (NfcReadDialog) -->
+    <string name="nfc_read_title">Read card with phone</string>
+    <string name="nfc_hold_card">Hold the card flat against the top of the phone. Keep it still until reading finishes.</string>
+    <string name="nfc_connecting">Connecting to the card…</string>
+    <string name="nfc_reading_sector">Reading sector %1$d of %2$d…</string>
+    <string name="nfc_no_reader">This phone has no NFC reader.</string>
+    <string name="nfc_off">NFC is off. Turn it on in Android settings, then reopen this dialog.</string>
+    <string name="nfc_open_settings">Open NFC settings</string>
+    <string name="nfc_err_not_classic">This tag isn\'t MIFARE Classic, or this phone can\'t read MIFARE Classic. Use MIFARE Classic Tool if the card is a Classic card.</string>
+    <string name="nfc_err_unsupported_uid">This card has an unsupported UID length. Only 4- and 7-byte MIFARE Classic UIDs are supported.</string>
+    <string name="nfc_err_uid_mismatch">This card\'s UID doesn\'t match the recovered keys. Use the card the keys were recovered for.</string>
+    <string name="nfc_err_unsupported">This card size isn\'t supported (only MIFARE Classic Mini / 1K / 4K).</string>
+    <string name="nfc_err_connect">Couldn\'t connect to the card. Hold it still and try again.</string>
+    <string name="nfc_err_read">Reading the card failed. Hold it still and try again.</string>
+    <string name="nfc_err_no_sectors">The card was detected, but no sector could be read with the recovered or default keys.</string>
+    <string name="nfc_try_again">Try again</string>
+    <string name="nfc_load">Load into a slot…</string>
+    <string name="nfc_saved_file">Saved %1$s</string>
+    <string name="nfc_sector_summary">Read %1$d of %2$d sectors.</string>
+    <string name="nfc_unread_sectors">%1$d sectors couldn\'t be read (no matching key); their data is blank.</string>
+    <string name="nfc_saved_help">You can load it now, or close this dialog and tap the file in the Library later.</string>
+    <string name="nfc_saved_toast">Saved %1$s (%2$d/%3$d sectors)</string>
+    <string name="nfc_save_failed">Couldn\'t save the card dump.</string>
     <string name="library_empty_title">No saved cards yet</string>
     <string name="library_empty_body">Back up a slot from the Slots tab, or import a .bin/.mfd/.eml file with the button below.</string>
     <string name="library_show_actions">Show actions</string>
@@ -258,7 +338,22 @@
     <string name="library_export_eml">Export .eml (hex text)…</string>
     <string name="library_rename_ellipsis">Rename…</string>
     <string name="library_view_raw">View raw data</string>
+    <string name="library_apply_keys">Apply recovered keys…</string>
     <string name="library_delete_ellipsis">Delete…</string>
+
+    <!-- Apply recovered keys to a dump (DumpsScreen / AppViewModel) -->
+    <string name="keys_apply_title">Apply recovered keys?</string>
+    <string name="keys_apply_body">A new copy is saved; the original dump is not changed. The keys are written into the matching sector trailers (Key A/B); the access bits stay as they are. Use a full dump of the card: this only patches the file, it does not read the card.</string>
+    <string name="keys_apply_match">Dump UID %1$s · %2$d keys will be written.</string>
+    <string name="keys_apply_skipped">%1$d keys skipped because those sectors are not in this dump.</string>
+    <string name="keys_apply_uid_mismatch">This dump is for UID %1$s. The recovered keys are for %2$s.</string>
+    <string name="keys_apply_unsupported_uid">This dump has an unsupported UID layout. Only 4- and 7-byte MIFARE Classic dumps are supported.</string>
+    <string name="keys_apply_not_classic">Only MIFARE Classic Mini / 1K / 4K dumps can be patched.</string>
+    <string name="keys_apply_no_sectors">The recovered keys are for sectors this dump does not have.</string>
+    <string name="keys_apply_none">No recovered keys match this dump.</string>
+    <string name="keys_apply_confirm">Save copy and load…</string>
+    <string name="keys_apply_done">Saved %1$s with %2$d keys</string>
+    <string name="keys_apply_failed">Couldn\'t apply the keys.</string>
     <string name="library_import">Import</string>
     <string name="library_rename_title">Rename file</string>
     <string name="library_rename">Rename</string>
@@ -267,9 +362,11 @@
     <string name="library_delete">Delete</string>
     <string name="library_load_title">Load into which slot?</string>
     <string name="library_load_body">The slot\'s card data is replaced by %1$s.</string>
-    <string name="library_load_no_slot_fits">No slot is big enough for this %1$s file. In the Slots tab, set a slot\'s card type to %2$s first.</string>
+    <string name="library_load_no_slot_fits">No matching slot for this %1$s file. In the Slots tab, set a slot\'s card type to %2$s first, or use an empty slot.</string>
     <string name="library_load_no_memory">No card memory: set a card type first</string>
     <string name="library_load_too_small">Too small for this file (%1$s)</string>
+    <string name="library_load_uid_mismatch">UID length mismatch: dump is %1$d-byte, slot is %2$d-byte</string>
+    <string name="library_load_configure_slot">Empty · will be configured as %1$s</string>
     <string name="library_load_empty">Empty</string>
     <string name="library_load_into_slot_n">Load into slot %1$d</string>
     <string name="library_unknown_type">unknown type</string>
@@ -343,7 +440,7 @@
     <string name="settings_about_privacy">Privacy: the app has no internet access. It collects nothing and sends nothing anywhere. Card backups stay on this phone and are not included in Android cloud backups.</string>
     <string name="settings_about_not_affiliated">Not affiliated with RfidResearchGroup / ProxGrind, the makers of the Chameleon Tiny.</string>
     <string name="settings_licenses">Open-source licenses</string>
-    <string name="settings_licenses_body">This app uses Android Jetpack (AndroidX: Compose, Material 3, Activity, Lifecycle, Core) and Kotlin coroutines, all under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).\n\nCard names follow the ChameleonMini firmware\'s identification table (GPL-3.0); no firmware code is included.</string>
+    <string name="settings_licenses_body">This app uses Android Jetpack (AndroidX: Compose, Material 3, Activity, Lifecycle, Core) and Kotlin coroutines, all under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).\n\nCard names follow the ChameleonMini firmware\'s identification table (GPL-3.0); no firmware code is included.\n\nMIFARE Classic key recovery is a Kotlin port of crapto1 / mfkey32 from the Proxmark3 project, Copyright (C) 2008-2014 bla &lt;blapost@gmail.com&gt; and Proxmark3 contributors, GPL-3.0-or-later.</string>
 
     <!-- Firmware button actions (DeviceScreen.kt buttonActionName) -->
     <string name="button_action_none">Nothing</string>

@@ -1,0 +1,2 @@
+Recover a reader's MIFARE Classic keys, fully offline on the phone (mfkey32). Reader → Advanced tools → Recover a reader's keys: tap the Tiny on the reader a couple of times and the app works out the keys.
+Read a card with the phone's own NFC (Library → Read card with phone…), apply recovered keys to a dump, and load a full Classic dump into an empty slot. Works with 4- and 7-byte UIDs and 1K/4K cards.

@@ -70,7 +70,78 @@ Turns the Tiny into a 13.56 MHz reader so it can copy a key fob or card.
 
 **Advanced reader tools** (folded away): keep watching (read continuously instead of stopping),
 identify once (`IDENTIFY`), read Ultralight/NTAG memory (`DUMP_MFU`, can be saved to the library),
-calibrate the antenna (`AUTOCALIBRATE`) and the raw command log.
+calibrate the antenna (`AUTOCALIBRATE`), **Recover a reader's keys…** and the raw command log.
+
+### Recovering a reader's keys (mfkey32)
+
+If a MIFARE Classic reader (door lock, time clock) checks sector data, a UID-only copy isn't enough:
+you need the sector keys. The Tiny can pretend to be your card and record the reader's
+authentication attempts; the app recovers the keys from them offline.
+
+1. **Reader → Advanced tools → Recover a reader's keys…**
+2. Pick a slot whose **UID matches the card** you want to clone (the reader will see that UID).
+   The app picks `MF_DETECTION_1K`, `MF_DETECTION_4K`, `MF_DETECTION_1K_7B` or
+   `MF_DETECTION_4K_7B` from the slot's UID and memory size. The slot's UID, saved card data and
+   `SAKMODE` (stored versus standard ATQA/SAK) are left alone; the old card type is restored at
+   the end.
+3. **Start detection**, then tap the Tiny on the reader **at least twice**. Each tap logs the
+   authentication attempts; two different card nonces are needed for each key.
+4. Come back and press **Finish and recover keys**. The app downloads `DETECTION?`, recovers the
+   keys on the phone with mfkey32v2 and shows them as **Sector N · Key A/B**. Copy them for a
+   dump editor or another tool. For a 7-byte UID, the key list shows the **auth UID** (the last
+   four UID bytes Crypto1 uses) and the full card UID above it.
+5. **Cancel detection** leaves detection mode and clears the log. The log is kept on the Tiny if
+   the link drops, so you can unplug the Tiny, tap the reader, plug it back in (allow USB permission
+   again if Android asks), and then press **Finish and recover keys**.
+
+### Reading the card without MIFARE Classic Tool
+
+After recovering keys, the app can read the physical card through the phone's own NFC reader:
+
+1. **Library → Read card with phone…**
+2. Hold the card flat against the top of the phone and keep it still. The app uses the recovered
+   keys first, then a few common default keys for the other sectors. It writes every key that
+   worked into the dump's sector trailers, so the Tiny can authenticate.
+3. The dump is saved as `nfc_<UID>_<date>.bin` (8 or 14 hex digits). **Load into a slot…** opens
+   the normal slot picker. A matching slot is used as-is; an empty slot is configured from the
+   dump as `MF_CLASSIC_MINI_4B`, `MF_CLASSIC_1K`, `MF_CLASSIC_1K_7B`, `MF_CLASSIC_4K` or
+   `MF_CLASSIC_4K_7B`. Slots with the wrong UID length are disabled.
+4. The slot now emulates the full card. This needs a phone that can read MIFARE Classic; if the
+   phone can't, use MIFARE Classic Tool instead. The app reports which sectors could not be read.
+   4- and 7-byte UIDs are supported.
+
+### Applying recovered keys to a dump
+
+If you already have a dump from another tool, you can put the recovered keys into it:
+
+1. **Library → tap a MIFARE Classic dump → Apply recovered keys…**
+2. The dialog shows the dump’s UID and how many keys will be written. The keys must belong to the
+   same card; for a 7-byte UID, the keys are matched on the last four UID bytes (the Crypto1 auth
+   UID). Keys for sectors the dump doesn’t contain are skipped.
+3. **Save copy and load…** writes a new `<name>_keys.bin`, leaving the original file untouched,
+   and opens the normal slot picker.
+4. Load it into a **MIFARE Classic** slot (1K dump → 1K slot, 4K → 4K). The slot now emulates the
+   full card memory with the recovered keys in its sector trailers.
+
+The access bits and card data are not changed; only Key A/B bytes are replaced. The dump must be a
+**full dump of the card** (for example, read it with the phone's NFC reader above, or with MIFARE
+Classic Tool). Patching a UID-only slot backup adds the keys but not the missing card data.
+Both 4- and 7-byte UID Classic dumps are supported. A 7-byte Classic block 0 is
+`UID0..UID6 + SAK + ATQA`, with no cascade tag or BCC stored in the dump.
+
+Notes:
+
+- This recovers **MIFARE Classic** keys only. The reader must use normal Crypto1 authentication;
+  nested authentications are skipped.
+- You need two taps per key. Most readers try one or a few sectors per tap.
+- Detection logging is enabled for all four modes: `MF_DETECTION_1K`, `MF_DETECTION_4K`,
+  `MF_DETECTION_1K_7B` and `MF_DETECTION_4K_7B`.
+- The detection CONFIG is stored while detection is active, so a reset in a reader's field does
+  not silently stop logging. The slot's previous CONFIG is stored back on Finish or Cancel.
+- Everything runs on the phone. The app has no internet permission and does not upload the log.
+- If the app is closed while detection is on, the slot stays in its detection CONFIG. Open
+  **Slots** and set its card type back; the card data and UID are still there.
+- **Only use this on readers and cards you own or are allowed to test.**
 
 ## Terminal (Settings → Open terminal)
 
@@ -90,6 +161,7 @@ Tap a file (or ⋮) for its actions:
 | **Export .bin…** / **Export .eml (hex text)…** | Save a copy to phone storage / Drive / share |
 | **Rename…** / **Delete…** | |
 | **View raw data** | Read-only hex view (sectors/blocks for Classic dumps) |
+| **Read card with phone…** | Above the list: read a MIFARE Classic card with the phone's NFC, using recovered/default keys, save a dump and optionally load it into a slot |
 
 ## Settings
 

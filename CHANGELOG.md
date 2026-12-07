@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1 (2026-12-07)
+- **7-byte and 4K key recovery:** detection now supports `MF_DETECTION_1K`, `MF_DETECTION_4K`,
+  `MF_DETECTION_1K_7B` and `MF_DETECTION_4K_7B`. The app picks the mode from the slot's UID length
+  and memory size. For 7-byte cards, Crypto1/mfkey32 use the last four UID bytes, just like the
+  firmware logs them; the results show both the full card UID and the auth UID. The slot's
+  `SAKMODE` is preserved, and the detection config is stored while active so a reset in a reader's
+  field does not silently stop logging.
+- **Read a card with the phone's NFC:** Library → **Read card with phone…**. After key recovery, the
+  app reads the physical MIFARE Classic card through the phone, using the recovered keys plus common
+  defaults, writes the working keys into the dump and offers to load it into a slot. Works with
+  4- and 7-byte UIDs. No MIFARE Classic Tool or PC needed when the phone supports MIFARE Classic.
+- **Apply recovered keys to a dump:** Library → a MIFARE Classic dump → **Apply recovered keys…**.
+  The app writes the keys into the matching sector trailers (Key A/B), keeps the access bits, saves
+  a new `_keys` copy (the original is untouched) and opens the load-into-slot picker. Keys are
+  matched on the card's Crypto1 auth UID (the last four bytes for 7-byte cards).
+- **Load into an empty slot:** a full Classic dump can configure an empty slot as
+  `MF_CLASSIC_MINI_4B`, `MF_CLASSIC_1K`, `MF_CLASSIC_1K_7B`, `MF_CLASSIC_4K` or
+  `MF_CLASSIC_4K_7B`, then upload the dump and set the UID. Slots with the wrong UID length are
+  disabled in the picker.
+- **Key recovery (mfkey32):** Reader → Advanced tools → **Recover a reader's keys**. The app switches
+  a slot to the matching detection CONFIG, clears the detection log, and asks you to tap the Tiny on
+  the reader two or more times. It downloads `DETECTION?`, parses the firmware's 22-byte
+  authentication records and recovers the reader's MIFARE Classic keys fully offline in Kotlin. The
+  slot's previous `CONFIG`, UID and `SAKMODE` are restored; its card memory is untouched. Only use
+  this on readers and cards you own or are allowed to test.
+
 ## 1.0.1 (2026-12-06)
 - **Battery:** the app no longer keeps the Tiny busy while it's in the background. Polling stops
   right away, and after 1 minute the Bluetooth link is dropped so the Tiny can sleep; the app

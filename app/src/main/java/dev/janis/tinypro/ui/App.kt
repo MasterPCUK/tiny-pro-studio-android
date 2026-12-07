@@ -96,6 +96,7 @@ fun App(vm: AppViewModel, requestBlePermission: () -> Unit, requestBluetoothOn: 
     val snack = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var terminal by rememberSaveable { mutableStateOf(false) }
+    var keyRecovery by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
 
@@ -178,9 +179,18 @@ fun App(vm: AppViewModel, requestBlePermission: () -> Unit, requestBluetoothOn: 
                     }
                     TerminalScreen(vm)
                 }
+            } else if (keyRecovery) {
+                BackHandler { keyRecovery = false }
+                Column(Modifier.fillMaxSize()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                        IconButton(onClick = { keyRecovery = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.app_back_to_settings)) }
+                        Text(stringResource(R.string.keyrecovery_app_title), style = MaterialTheme.typography.titleMedium)
+                    }
+                    KeyRecoveryScreen(s, vm)
+                }
             } else when (tab) {
                 0 -> SlotsScreen(s, vm)
-                1 -> ReaderScreen(s, vm, onOpenSlots = { tab = 0 })
+                1 -> ReaderScreen(s, vm, onOpenSlots = { tab = 0 }, onOpenKeyRecovery = { keyRecovery = true })
                 2 -> DumpsScreen(s, vm)
                 3 -> DeviceScreen(s, vm, onOpenTerminal = { terminal = true })
             }

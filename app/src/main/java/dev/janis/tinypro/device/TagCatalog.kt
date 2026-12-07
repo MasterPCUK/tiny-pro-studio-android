@@ -42,6 +42,8 @@ object TagCatalog {
         "MF_ULTRALIGHT_EV1_164B" -> "MIFARE Ultralight EV1 (164 bytes)"
         "MF_DETECTION_1K" -> "Key collector (Classic 1K)"
         "MF_DETECTION_4K" -> "Key collector (Classic 4K)"
+        "MF_DETECTION_1K_7B" -> "Key collector (Classic 1K, 7-byte UID)"
+        "MF_DETECTION_4K_7B" -> "Key collector (Classic 4K, 7-byte UID)"
         "ISO14443A_READER" -> "Card reader"
         "ISO14443A_SNIFF" -> "Sniffer"
         else -> config

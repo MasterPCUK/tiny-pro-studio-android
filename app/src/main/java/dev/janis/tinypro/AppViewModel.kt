@@ -26,9 +26,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.janis.tinypro.device.Chameleon
 import dev.janis.tinypro.device.ChameleonException
+import dev.janis.tinypro.device.DetectionLog
 import dev.janis.tinypro.device.Dir
 import dev.janis.tinypro.device.DumpFile
 import dev.janis.tinypro.device.DumpStore
+import dev.janis.tinypro.device.MifareDump
+import dev.janis.tinypro.device.NfcClassicReader
+import dev.janis.tinypro.device.RecoveredKey
 import dev.janis.tinypro.device.TagInfo
 import dev.janis.tinypro.device.TermLine
 import dev.janis.tinypro.device.TagCatalog
@@ -111,6 +115,19 @@ data class UiState(
     val readerStatus: String = "",
     val readerTag: TagInfo? = null,
     val readerTagPresent: Boolean = false,
+    /** MF_DETECTION is running on [keyRecoverySlot]; finish or cancel restores its config. */
+    val keyRecoveryActive: Boolean = false,
+    val keyRecoverySlot: Int? = null,
+    val keyRecoveryOldConfig: String? = null,
+    val keyRecoveryOldUid: String? = null,
+    val keyRecoveryOldSakMode: String? = null,
+    /** Full card UID for the current detection session (8 or 14 hex digits). */
+    val keyRecoveryFullUid: String? = null,
+    val keyRecoveryKeys: List<RecoveredKey> = emptyList(),
+    val keyRecoveryError: String? = null,
+    val keyRecoveryStatus: String = "",
+    val keyRecoveryAttempts: Int = 0,
+    val keyRecoveryNested: Int = 0,
     val knownTagUid: String? = null,
     val knownTagType: String = "",
     val bleScanning: Boolean = false,
@@ -436,7 +453,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 delay(5000)
                 val d = dev ?: break
-                if (_state.value.busy != null || inBackground) continue
+                if (_state.value.busy != null || inBackground || _state.value.keyRecoveryActive) continue
                 runCatching {
                     // Background poll: keep it out of the terminal log.
                     val rssi = d.get("RSSI", trace = false).trim()
@@ -522,6 +539,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Reads every slot by switching through them, then restores the active one. */
     private suspend fun Chameleon.scanSlots() {
+        // A reconnect during key detection must not switch away from the
+        // detection slot: that would stop logging and lose the session.
+        if (_state.value.keyRecoveryActive) return
         interruptedScanSlot?.let { set("SETTING", it.toString()); interruptedScanSlot = null }
         val orig = get("SETTING").trim().toIntOrNull() ?: 1
         interruptedScanSlot = orig
@@ -575,7 +595,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { exec("STORE", 10000) }.onFailure { addTerm(TermLine(Dir.ERR, "STORE: ${it.message}")) }
     }
 
-    fun refresh() = op(str(R.string.busy_refreshing)) { refreshDeviceInfo(); scanSlots() }
+    fun refresh() {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_refreshing)) { refreshDeviceInfo(); scanSlots() }
+    }
+
+    /** Slot/reader actions would stop MF_DETECTION; ask the user to finish first. */
+    private fun keyDetectionBusy(): Boolean {
+        if (!_state.value.keyRecoveryActive) return false
+        toast(str(R.string.keyrecovery_finish_first))
+        return true
+    }
 
     /** Card slot to return to after using the hidden reader slot. */
     private var lastCardSlot = 1
@@ -584,12 +614,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Switches to the firmware's hidden 9th setting, which has no card memory and only
      * accepts ISO14443A_READER, so reading never ties up one of the 8 card slots.
      */
-    fun useReaderSlot() = op(str(R.string.busy_starting_reader)) {
-        val cur = _state.value.activeSlot
-        if (cur in 1..SLOT_COUNT) lastCardSlot = cur
-        set("SETTING", READER_SLOT.toString())
-        if (get("CONFIG").trim() != READER_CONFIG) set("CONFIG", READER_CONFIG)
-        _state.update { it.copy(activeSlot = READER_SLOT) }
+    fun useReaderSlot() {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_starting_reader)) {
+            val cur = _state.value.activeSlot
+            if (cur in 1..SLOT_COUNT) lastCardSlot = cur
+            set("SETTING", READER_SLOT.toString())
+            if (get("CONFIG").trim() != READER_CONFIG) set("CONFIG", READER_CONFIG)
+            _state.update { it.copy(activeSlot = READER_SLOT) }
+        }
     }
 
     fun leaveReaderSlot() {
@@ -613,41 +646,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun isReaderActive(st: UiState = _state.value): Boolean =
         st.activeSlot == READER_SLOT || st.slots.firstOrNull { it.index == st.activeSlot }?.config == READER_CONFIG
 
-    fun activateSlot(i: Int) = op(str(R.string.busy_switching_slot, i)) {
-        set("SETTING", i.toString())
-        _state.update { it.copy(activeSlot = i) }
-        refreshActiveSlot()
+    fun activateSlot(i: Int) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_switching_slot, i)) {
+            set("SETTING", i.toString())
+            _state.update { it.copy(activeSlot = i) }
+            refreshActiveSlot()
+        }
     }
 
     /** Selects slot [i] then applies [edits] (list of NAME to VALUE) and re-reads it. */
-    fun editSlot(i: Int, edits: List<Pair<String, String>>) = op(str(R.string.busy_saving_slot, i)) {
-        set("SETTING", i.toString())
-        for ((k, v) in edits) set(k, v)
-        persist()
-        refreshActiveSlot()
-        toast(str(R.string.vm_slot_saved, i))
+    fun editSlot(i: Int, edits: List<Pair<String, String>>) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_saving_slot, i)) {
+            set("SETTING", i.toString())
+            for ((k, v) in edits) set(k, v)
+            persist()
+            refreshActiveSlot()
+            toast(str(R.string.vm_slot_saved, i))
+        }
     }
 
     /** Resets a slot to the empty NONE configuration and wipes its card memory. */
-    fun clearSlot(i: Int) = op(str(R.string.busy_erasing_slot, i)) {
-        set("SETTING", i.toString())
-        set("CONFIG", "NONE")
-        runCatching { set("READONLY", "0") }
-        runCatching { set("SAKMODE", "0") }
-        exec("CLEAR")
-        persist()
-        refreshActiveSlot()
-        toast(str(R.string.vm_slot_erased, i))
+    fun clearSlot(i: Int) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_erasing_slot, i)) {
+            set("SETTING", i.toString())
+            set("CONFIG", "NONE")
+            runCatching { set("READONLY", "0") }
+            runCatching { set("SAKMODE", "0") }
+            exec("CLEAR")
+            persist()
+            refreshActiveSlot()
+            toast(str(R.string.vm_slot_erased, i))
+        }
     }
 
-    fun randomUid(i: Int) = op(str(R.string.busy_random_uid)) {
-        set("SETTING", i.toString())
-        val size = get("UIDSIZE").trim().toIntOrNull() ?: 4
-        val bytes = ByteArray(size).also { java.security.SecureRandom().nextBytes(it) }
-        if (size == 4 && bytes[0] == 0x88.toByte()) bytes[0] = 0x08 // avoid cascade tag
-        set("UID", DumpStore.toHex(bytes))
-        persist()
-        refreshActiveSlot()
+    fun randomUid(i: Int) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_random_uid)) {
+            set("SETTING", i.toString())
+            val size = get("UIDSIZE").trim().toIntOrNull() ?: 4
+            val bytes = ByteArray(size).also { java.security.SecureRandom().nextBytes(it) }
+            if (size == 4 && bytes[0] == 0x88.toByte()) bytes[0] = 0x08 // avoid cascade tag
+            set("UID", DumpStore.toHex(bytes))
+            persist()
+            refreshActiveSlot()
+        }
     }
 
     fun setGlobal(name: String, value: String) = op(str(R.string.busy_saving_setting)) {
@@ -656,38 +701,333 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Runs [command]; [label] is the progress text, [done] the message shown when it worked. */
-    fun simpleCommand(command: String, label: String, done: String) = op(label) {
-        exec(command, 10000)
-        toast(done)
-        if (command != "RESET") refreshDeviceInfo()
+    fun simpleCommand(command: String, label: String, done: String) {
+        if (command == "RESET" && keyDetectionBusy()) return
+        op(label) {
+            exec(command, 10000)
+            toast(done)
+            if (command != "RESET") refreshDeviceInfo()
+        }
     }
 
-    fun downloadSlot(i: Int, name: String) = op(str(R.string.busy_backing_up_slot, i)) {
-        set("SETTING", i.toString())
-        val total = get("MEMSIZE").trim().toIntOrNull() ?: 1
-        val data = xmodemDownload("DOWNLOAD") { n -> _state.update { it.copy(progress = n.toFloat() / total) } }
-        val uid = getOrNull("UID").orEmpty()
-        val f = store.save(name.ifBlank { "slot${i}_${uid}_${stamp()}.bin" }, data.copyOf(minOf(data.size, total)))
-        _state.update { it.copy(dumps = store.list()) }
-        toast(str(R.string.vm_slot_backed_up, i))
+    fun downloadSlot(i: Int, name: String) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_backing_up_slot, i)) {
+            set("SETTING", i.toString())
+            val total = get("MEMSIZE").trim().toIntOrNull() ?: 1
+            val data = xmodemDownload("DOWNLOAD") { n -> _state.update { it.copy(progress = n.toFloat() / total) } }
+            val uid = getOrNull("UID").orEmpty()
+            val f = store.save(name.ifBlank { "slot${i}_${uid}_${stamp()}.bin" }, data.copyOf(minOf(data.size, total)))
+            _state.update { it.copy(dumps = store.list()) }
+            toast(str(R.string.vm_slot_backed_up, i))
+        }
     }
 
-    fun uploadToSlot(i: Int, dump: DumpFile) = op(str(R.string.busy_loading_into_slot, i)) {
-        val data = dump.file.readBytes()
-        set("SETTING", i.toString())
-        val mem = get("MEMSIZE").trim().toIntOrNull() ?: 0
-        if (mem in 1 until data.size) throw UserFacing(
-            str(R.string.vm_file_too_big, dump.name, kb(data.size), i, kb(mem)),
-        )
-        xmodemUpload(data) { n -> _state.update { it.copy(progress = n.toFloat() / data.size) } }
-        persist()
-        refreshActiveSlot()
-        toast(str(R.string.vm_loaded_into_slot, dump.name, i))
+    fun uploadToSlot(i: Int, dump: DumpFile) {
+        if (keyDetectionBusy()) return
+        op(str(R.string.busy_loading_into_slot, i)) {
+            val data = dump.file.readBytes()
+            val dumpUid = MifareDump.readUid(data)
+            set("SETTING", i.toString())
+            var mem = get("MEMSIZE").trim().toIntOrNull() ?: 0
+
+            // An empty slot can be configured from a full Classic dump. This
+            // is what makes a 7-byte card copyable without setting the slot up
+            // by hand first.
+            if (mem == 0 && dumpUid != null) {
+                val config = MifareDump.classicConfig(data.size, dumpUid.size)
+                if (config != null) {
+                    set("CONFIG", config)
+                    runCatching { set("READONLY", "0") }
+                    mem = get("MEMSIZE").trim().toIntOrNull() ?: 0
+                }
+            }
+
+            if (mem in 1 until data.size) throw UserFacing(
+                str(R.string.vm_file_too_big, dump.name, kb(data.size), i, kb(mem)),
+            )
+            if (dumpUid != null) {
+                val targetUidSize = get("UIDSIZE").trim().toIntOrNull() ?: 0
+                if (targetUidSize != 0 && targetUidSize != dumpUid.size) throw UserFacing(
+                    str(R.string.vm_uid_size_mismatch, dumpUid.size, targetUidSize, i),
+                )
+            }
+
+            xmodemUpload(data) { n -> _state.update { it.copy(progress = n.toFloat() / data.size) } }
+            // Keep the slot's UID in sync with block 0. MifareClassicSetUid
+            // writes only the UID (and BCC for 4-byte cards), not the rest of
+            // the manufacturer block.
+            if (dumpUid != null) set("UID", dumpUid.hex)
+            persist()
+            refreshActiveSlot()
+            toast(str(R.string.vm_loaded_into_slot, dump.name, i))
+        }
     }
 
     fun downloadLog(onData: (ByteArray) -> Unit) = op(str(R.string.busy_exporting_log)) {
         val data = xmodemDownload("LOGDOWNLOAD") { n -> _state.update { it.copy(progress = null, busy = str(R.string.busy_exporting_log_kb, n / 1024)) } }
         onData(data)
+    }
+
+    // ------------------------------------------------------------- key detection (mfkey32)
+
+    /**
+     * Switches [slot] to the firmware's MF_DETECTION_1K mode and clears its
+     * authentication log. The slot's UID and card memory are not changed; the
+     * previous CONFIG is restored by [finishKeyDetection] or [cancelKeyDetection].
+     */
+    fun startKeyDetection(slot: Int) {
+        if (slot !in 1..SLOT_COUNT) return
+        if (keyDetectionBusy()) return
+        val d = dev ?: run { toast(str(R.string.vm_not_connected)); return }
+        if (_state.value.busy != null) { toast(str(R.string.vm_busy)); return }
+
+        // Use the slot's UID size and memory size to choose the matching
+        // detection configuration. 1K/4K and 4/7-byte cards all use the same
+        // mfkey32 math; only the emulated handshake differs.
+        val slotInfo = _state.value.slots.firstOrNull { it.index == slot }
+        val targetUid = slotInfo?.uid.orEmpty().filter { it.isLetterOrDigit() }.uppercase()
+        val uidSize = slotInfo?.uidSize?.takeIf { it == 4 || it == 7 }
+            ?: when (targetUid.length) { 8 -> 4; 14 -> 7; else -> 0 }
+        if (!isHexUid(targetUid, uidSize * 2)) {
+            toast(str(R.string.keyrecovery_need_uid))
+            return
+        }
+        val detectionConfig = MifareDump.detectionConfig(slotInfo?.memSize ?: 0, uidSize)
+        if (detectionConfig == null) {
+            toast(str(R.string.keyrecovery_need_uid))
+            return
+        }
+        val configs = _state.value.configs
+        if (configs.isNotEmpty() && detectionConfig !in configs) {
+            toast(str(R.string.keyrecovery_firmware_missing, detectionConfig))
+            return
+        }
+        val oldConfig = slotInfo?.config?.trim()
+        val oldSakMode = slotInfo?.sakMode?.trim().orEmpty()
+
+        stopReaderAutoScan()
+        // Set busy synchronously so a double tap cannot start two sessions.
+        _state.update {
+            it.copy(
+                busy = str(R.string.busy_key_detection_start),
+                keyRecoveryError = null,
+                keyRecoveryStatus = "",
+                keyRecoveryKeys = emptyList(),
+                keyRecoveryFullUid = null,
+                keyRecoveryAttempts = 0,
+                keyRecoveryNested = 0,
+            )
+        }
+        viewModelScope.launch {
+            var changed = false
+            try {
+                d.set("SETTING", slot.toString())
+                // SAKMODE is deliberately left as the slot has it: a 7-byte
+                // card's block 0 carries SAK at byte 7 and ATQA at bytes 8-9,
+                // and a nonstandard card may need those stored values.
+                d.set("CONFIG", detectionConfig)
+                changed = true
+                d.set("UID", targetUid)
+                val readback = d.get("UID").trim().uppercase()
+                if (readback != targetUid) throw ChameleonException("UID readback $readback")
+                d.set("DETECTION", "1") // clear any old log
+                // Keep detection across a reset while the Tiny is in an NFC
+                // field; the old config is restored and stored on finish.
+                d.persist()
+                _state.update {
+                    it.copy(
+                        busy = null,
+                        activeSlot = slot,
+                        keyRecoveryActive = true,
+                        keyRecoverySlot = slot,
+                        keyRecoveryOldConfig = oldConfig,
+                        keyRecoveryOldUid = targetUid,
+                        keyRecoveryOldSakMode = oldSakMode,
+                        keyRecoveryFullUid = targetUid,
+                        keyRecoveryStatus = str(R.string.keyrecovery_status_started),
+                    )
+                }
+                runCatching { d.refreshActiveSlot() }
+                addTerm(TermLine(Dir.INFO, "Key detection: slot $slot (UID $targetUid) -> $detectionConfig, log cleared"))
+                toast(str(R.string.keyrecovery_started))
+            } catch (e: Exception) {
+                addTerm(TermLine(Dir.ERR, "Key detection start: ${e.message}"))
+                if (changed) {
+                    restoreDetectionSlot(d, slot, oldConfig, targetUid, oldSakMode)
+                }
+                _state.update {
+                    it.copy(
+                        busy = null,
+                        keyRecoveryActive = false,
+                        keyRecoverySlot = null,
+                        keyRecoveryOldConfig = null,
+                        keyRecoveryOldUid = null,
+                        keyRecoveryOldSakMode = null,
+                        keyRecoveryFullUid = null,
+                        keyRecoveryError = humanError(e),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun isHexUid(uid: String, length: Int): Boolean =
+        uid.length == length && uid.all { it in '0'..'9' || it in 'A'..'F' }
+
+    /**
+     * Downloads the detection log, recovers keys with mfkey32v2, then restores
+     * the slot's previous configuration. If the log is too short or cannot be
+     * downloaded, detection stays on so the user can tap the reader again.
+     */
+    fun finishKeyDetection() {
+        val d = dev ?: run { toast(str(R.string.vm_not_connected)); return }
+        val st = _state.value
+        val slot = st.keyRecoverySlot ?: return
+        if (st.busy != null) { toast(str(R.string.vm_busy)); return }
+        val oldConfig = st.keyRecoveryOldConfig
+        val oldUid = st.keyRecoveryOldUid
+        val oldSakMode = st.keyRecoveryOldSakMode
+
+        _state.update { it.copy(busy = str(R.string.busy_key_detection_download), keyRecoveryError = null) }
+        viewModelScope.launch {
+            try {
+                d.set("SETTING", slot.toString())
+                val raw = d.xmodemDownload("DETECTION?") { n ->
+                    _state.update { it.copy(busy = str(R.string.busy_key_detection_download_kb, n / 1024)) }
+                }
+                val auths = withContext(Dispatchers.Default) { DetectionLog.parse(raw) }
+                val usable = auths.filter { !it.nested }
+                val nested = auths.size - usable.size
+                _state.update { it.copy(keyRecoveryAttempts = usable.size, keyRecoveryNested = nested) }
+
+                if (usable.size < 2) {
+                    _state.update {
+                        it.copy(
+                            busy = null,
+                            keyRecoveryStatus = str(R.string.keyrecovery_status_not_enough, usable.size),
+                            keyRecoveryError = str(R.string.keyrecovery_error_not_enough),
+                        )
+                    }
+                    return@launch
+                }
+
+                _state.update { it.copy(busy = str(R.string.busy_key_recovery, 0, 0), keyRecoveryStatus = str(R.string.keyrecovery_status_recovering)) }
+                val keys = withContext(Dispatchers.Default) {
+                    DetectionLog.recoverKeys(usable) { done, total ->
+                        _state.update { it.copy(busy = str(R.string.busy_key_recovery_progress, done, total)) }
+                    }
+                }
+
+                restoreDetectionSlot(d, slot, oldConfig, oldUid, oldSakMode)
+                _state.update {
+                    it.copy(
+                        busy = null,
+                        keyRecoveryActive = false,
+                        keyRecoverySlot = null,
+                        keyRecoveryOldConfig = null,
+                        keyRecoveryOldUid = null,
+                        keyRecoveryOldSakMode = null,
+                        keyRecoveryKeys = keys,
+                        keyRecoveryStatus = if (keys.isEmpty()) {
+                            str(R.string.keyrecovery_status_none)
+                        } else {
+                            str(R.string.keyrecovery_status_done, keys.size)
+                        },
+                        keyRecoveryError = if (keys.isEmpty()) str(R.string.keyrecovery_error_none) else null,
+                    )
+                }
+                runCatching { d.refreshActiveSlot() }
+                toast(
+                    if (keys.isEmpty()) str(R.string.keyrecovery_toast_none)
+                    else str(R.string.keyrecovery_toast_done, keys.size),
+                )
+            } catch (e: Exception) {
+                addTerm(TermLine(Dir.ERR, "Key recovery: ${e.message}"))
+                // Leave detection on: the log is still in the Tiny and the user can retry.
+                _state.update { it.copy(busy = null, keyRecoveryError = humanError(e)) }
+            }
+        }
+    }
+
+    /** Leaves detection mode and throws the collected log away. */
+    fun cancelKeyDetection() {
+        val st = _state.value
+        val slot = st.keyRecoverySlot ?: return
+        val d = dev ?: run { toast(str(R.string.vm_not_connected)); return }
+        if (st.busy != null) { toast(str(R.string.vm_busy)); return }
+        _state.update { it.copy(busy = str(R.string.busy_key_detection_cancel)) }
+        viewModelScope.launch {
+            try {
+                restoreDetectionSlot(d, slot, st.keyRecoveryOldConfig, st.keyRecoveryOldUid, st.keyRecoveryOldSakMode)
+                _state.update {
+                    it.copy(
+                        busy = null,
+                        keyRecoveryActive = false,
+                        keyRecoverySlot = null,
+                        keyRecoveryOldConfig = null,
+                        keyRecoveryOldUid = null,
+                        keyRecoveryOldSakMode = null,
+                        keyRecoveryFullUid = null,
+                        keyRecoveryKeys = emptyList(),
+                        keyRecoveryError = null,
+                        keyRecoveryStatus = "",
+                        keyRecoveryAttempts = 0,
+                        keyRecoveryNested = 0,
+                    )
+                }
+                runCatching { d.refreshActiveSlot() }
+                toast(str(R.string.keyrecovery_cancelled))
+            } catch (e: Exception) {
+                addTerm(TermLine(Dir.ERR, "Key detection cancel: ${e.message}"))
+                _state.update { it.copy(busy = null, keyRecoveryError = humanError(e)) }
+            }
+        }
+    }
+
+    fun resetKeyRecovery() = _state.update {
+        it.copy(
+            keyRecoveryFullUid = null,
+            keyRecoveryKeys = emptyList(),
+            keyRecoveryError = null,
+            keyRecoveryStatus = "",
+            keyRecoveryAttempts = 0,
+            keyRecoveryNested = 0,
+        )
+    }
+
+    private suspend fun restoreDetectionSlot(
+        d: Chameleon,
+        slot: Int,
+        oldConfig: String?,
+        oldUid: String?,
+        oldSakMode: String?,
+    ) {
+        runCatching { d.set("SETTING", slot.toString()) }
+        runCatching { d.set("DETECTION", "1") }
+
+        val config = oldConfig?.trim()?.takeIf { it.isNotEmpty() && it != "?" }
+        var configRestored = false
+        if (config == null) {
+            addTerm(TermLine(Dir.ERR, "Key detection: previous CONFIG unknown, slot $slot left in detection mode"))
+        } else {
+            configRestored = runCatching { d.set("CONFIG", config) }
+                .onFailure { addTerm(TermLine(Dir.ERR, "Key detection: restore CONFIG to $config: ${it.message}")) }
+                .isSuccess
+        }
+
+        val uid = oldUid?.trim()?.uppercase()?.takeIf { isHexUid(it, 8) || isHexUid(it, 14) }
+        if (uid != null) {
+            runCatching { d.set("UID", uid) }
+                .onFailure { addTerm(TermLine(Dir.ERR, "Key detection: restore UID to $uid: ${it.message}")) }
+        }
+
+        val sakMode = oldSakMode?.trim()?.takeIf { it == "0" || it == "1" }
+        if (sakMode != null) {
+            runCatching { d.set("SAKMODE", sakMode) }
+                .onFailure { addTerm(TermLine(Dir.ERR, "Key detection: restore SAKMODE to $sakMode: ${it.message}")) }
+        }
+        if (configRestored) d.persist()
     }
 
     // ------------------------------------------------------------- reader tools
@@ -731,6 +1071,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** One tap: switch to the reader slot if needed, then scan until a card is read. */
     fun startReading() {
         if (_state.value.busy != null || autoScanJob?.isActive == true) return
+        if (keyDetectionBusy()) return
         val d = dev ?: run { toast(str(R.string.vm_not_connected)); return }
         _state.update { it.copy(readerPhase = ReaderPhase.Preparing, readerTag = null, copyTarget = null, copyError = null) }
         viewModelScope.launch {
@@ -1020,6 +1361,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Store-screenshot demo (debug builds only): made-up slots and cards with random UIDs. */
     fun loadDemo(scene: String) {
         if (store.list().isEmpty()) Demo.dumps().forEach { (name, data) -> store.save(name, data) }
+        if (scene == "keys" && store.list().none { it.name == "Key test.bin" }) {
+            val (name, data) = Demo.keyDump()
+            store.save(name, data)
+        }
         _state.update { Demo.state(scene, it).copy(dumps = store.list()) }
     }
 
@@ -1072,6 +1417,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         d.file.writeBytes(data); refreshDumps(); toast(str(R.string.vm_saved_file, d.name))
     }
 
+    /** Saves a dump read through the phone's NFC reader (already key-patched). */
+    fun saveNfcDump(result: NfcClassicReader.Result, onSaved: (DumpFile) -> Unit) {
+        val data = result.dump ?: return
+        viewModelScope.launch {
+            try {
+                val name = "nfc_${result.uidHex.ifBlank { stamp() }}_${stamp()}.bin"
+                val saved = withContext(Dispatchers.IO) { store.save(name, data) }
+                refreshDumps()
+                toast(str(R.string.nfc_saved_toast, saved.name, result.sectorsRead, result.sectorsTotal))
+                onSaved(saved)
+            } catch (e: Exception) {
+                addTerm(TermLine(Dir.ERR, "NFC dump save: ${e.message}"))
+                toast(str(R.string.nfc_save_failed))
+            }
+        }
+    }
+
+    /**
+     * Writes recovered keys into the dump's matching sector trailers and saves
+     * a new `_keys` copy. The original file is never modified.
+     */
+    fun applyKeysToDump(dump: DumpFile, keys: List<RecoveredKey>, onSaved: (DumpFile) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val (data, match) = withContext(Dispatchers.IO) {
+                    val bytes = dump.file.readBytes()
+                    bytes to MifareDump.apply(bytes, keys)
+                }
+                if (match.keys.isEmpty()) {
+                    toast(str(R.string.keys_apply_none))
+                    return@launch
+                }
+                val base = dump.name.substringBeforeLast('.')
+                val ext = dump.name.substringAfterLast('.', "bin")
+                val saved = withContext(Dispatchers.IO) { store.save("${base}_keys.$ext", data) }
+                refreshDumps()
+                toast(str(R.string.keys_apply_done, saved.name, match.keys.size))
+                onSaved(saved)
+            } catch (e: Exception) {
+                addTerm(TermLine(Dir.ERR, "Apply keys: ${e.message}"))
+                toast(str(R.string.keys_apply_failed))
+            }
+        }
+    }
+
     companion object {
         const val ACTION_PERMISSION = "dev.janis.tinypro.USB_PERMISSION"
         const val SLOT_COUNT = 8
@@ -1088,6 +1478,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val PREF_SCAN_TIMEOUT_SLOT = "reader_scan_timeout_slot"
         const val PREF_SCAN_TIMEOUT_ORIG = "reader_scan_timeout_orig"
         const val READER_CONFIG = "ISO14443A_READER"
+        /** Firmware configuration that logs MIFARE Classic authentication attempts. */
+        const val KEY_DETECTION_CONFIG = "MF_DETECTION_1K"
         const val MAX_TIMEOUT_UNITS = 600
         /** BLE module supply above this is USB/VBUS rather than the battery. */
         const val USB_POWER_MV = 4300

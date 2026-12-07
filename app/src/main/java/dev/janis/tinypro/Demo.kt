@@ -1,5 +1,6 @@
 package dev.janis.tinypro
 
+import dev.janis.tinypro.device.RecoveredKey
 import dev.janis.tinypro.device.TagInfo
 import dev.janis.tinypro.transport.PairStep
 import java.security.SecureRandom
@@ -20,6 +21,7 @@ internal object Demo {
     }
 
     val uid1 = hex(4)
+    private val uid1Int = uid1.toLong(16).toInt()
     private val uid2 = hex(7, 0x04)
     private val uid3 = hex(7, 0x04)
     private val uid4 = hex(4)
@@ -43,6 +45,15 @@ internal object Demo {
         "Bike locker tag.bin" to 64,
     ).map { (name, size) -> name to ByteArray(size).also(rnd::nextBytes) }
 
+    /** A 1K dump whose UID matches the demo key-recovery results. */
+    fun keyDump(): Pair<String, ByteArray> {
+        val data = ByteArray(1024) { 0x55 }
+        val uidBytes = uid1.chunked(2).map { it.toInt(16).toByte() }
+        for (i in 0..3) data[i] = uidBytes[i]
+        data[4] = (uidBytes[0].toInt() xor uidBytes[1].toInt() xor uidBytes[2].toInt() xor uidBytes[3].toInt()).toByte()
+        return "Key test.bin" to data
+    }
+
     fun state(scene: String, base: UiState): UiState {
         val connected = base.copy(
             conn = Conn.Connected,
@@ -60,7 +71,8 @@ internal object Demo {
             logMem = "14334 (from which 12286 non-volatile)",
             slots = slots(),
             configs = listOf("NONE", "MF_ULTRALIGHT", "MF_ULTRALIGHT_EV1_80B", "MF_ULTRALIGHT_EV1_164B", "MF_CLASSIC_1K", "MF_CLASSIC_1K_7B",
-                "MF_CLASSIC_4K", "MF_CLASSIC_4K_7B", "MF_DETECTION_1K", "ISO14443A_READER"),
+                "MF_CLASSIC_4K", "MF_CLASSIC_4K_7B", "MF_DETECTION_1K", "MF_DETECTION_4K",
+                "MF_DETECTION_1K_7B", "MF_DETECTION_4K_7B", "ISO14443A_READER"),
             buttonActions = listOf("NONE", "UID_RANDOM", "CYCLE_SETTINGS", "CYCLE_SETTINGS_DEC", "STORE_MEM", "RECALL_MEM", "TOGGLE_FIELD", "CLONE"),
             ledFunctions = listOf("NONE", "POWERED", "SETTING_CHANGE", "FIELD_DETECTED"),
             logModes = listOf("OFF", "MEMORY"),
@@ -72,6 +84,15 @@ internal object Demo {
                 activeSlot = AppViewModel.READER_SLOT,
                 readerTag = TagInfo("MIFARE Classic 1K", readUid, "0400", "08"),
                 readerPhase = ReaderPhase.Read,
+            )
+            "keys" -> connected.copy(
+                keyRecoveryKeys = listOf(
+                    RecoveredKey(uid1Int, 0, 'A', 0xFFFFFFFFFFFFL),
+                    RecoveredKey(uid1Int, 0, 'B', 0xA0A1A2A3A4A5L),
+                    RecoveredKey(uid1Int, 4, 'A', 0x010203040506L),
+                ),
+                keyRecoveryStatus = "Recovered keys: 3",
+                keyRecoveryAttempts = 6,
             )
             "pairing" -> base.copy(conn = Conn.Connecting, pairing = PairStep.HoldButton(3), showGuide = false,
                 savedBle = "00:00:00:00:00:00", savedBleName = "ChameleonTiny")

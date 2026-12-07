@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.janis.tinypro.AppViewModel
 import dev.janis.tinypro.UiState
 import dev.janis.tinypro.device.DumpFile
+import dev.janis.tinypro.device.MifareDump
 import java.text.DateFormat
 import java.util.Date
 
@@ -68,6 +71,8 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
     var viewing by remember { mutableStateOf<DumpFile?>(null) }
     var renaming by remember { mutableStateOf<DumpFile?>(null) }
     var deleting by remember { mutableStateOf<DumpFile?>(null) }
+    var applying by remember { mutableStateOf<DumpFile?>(null) }
+    var nfcRead by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf<DumpFile?>(null) }
     var exporting by remember { mutableStateOf<Pair<DumpFile, Boolean>?>(null) }
 
@@ -82,11 +87,17 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
             item {
-                Text(
-                    stringResource(R.string.library_intro),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.library_intro),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { nfcRead = true }, enabled = s.busy == null) {
+                        Icon(Icons.Filled.Nfc, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.library_read_nfc))
+                    }
+                }
             }
             if (s.dumps.isEmpty()) item {
                 Column(
@@ -128,6 +139,12 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
                             })
                             DropdownMenuItem(text = { Text(stringResource(R.string.library_rename_ellipsis)) }, onClick = { menu = false; renaming = d })
                             DropdownMenuItem(text = { Text(stringResource(R.string.library_view_raw)) }, onClick = { menu = false; viewing = d })
+                            if (s.keyRecoveryKeys.isNotEmpty() && MifareDump.isClassic(d.size.toInt())) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.library_apply_keys)) },
+                                    onClick = { menu = false; applying = d },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_delete_ellipsis), color = MaterialTheme.colorScheme.error) },
                                 onClick = { menu = false; deleting = d },
@@ -154,6 +171,89 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
             confirmButton = { TextButton(onClick = { viewing = null }) { Text(stringResource(R.string.common_close)) } },
         )
     }
+    applying?.let { d ->
+        val data = remember(d) { runCatching { d.file.readBytes() }.getOrNull() }
+        val match = remember(d, s.keyRecoveryKeys, data) {
+            data?.let { MifareDump.match(it, s.keyRecoveryKeys) }
+        }
+        val keyUids = remember(s.keyRecoveryKeys) {
+            s.keyRecoveryKeys.map { MifareDump.uidHex(it.uid) }.distinct().sorted().joinToString(", ")
+        }
+        AlertDialog(
+            onDismissRequest = { applying = null },
+            title = { Text(stringResource(R.string.keys_apply_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(d.name, style = MaterialTheme.typography.titleSmall)
+                    when {
+                        data == null -> Text(
+                            stringResource(R.string.keys_apply_failed),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        match == null -> Text(
+                            stringResource(R.string.keys_apply_none),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        match.error == MifareDump.Error.NOT_CLASSIC -> Text(
+                            stringResource(R.string.keys_apply_not_classic),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        match.error == MifareDump.Error.UNSUPPORTED_UID -> Text(
+                            stringResource(R.string.keys_apply_unsupported_uid),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        match.error == MifareDump.Error.UID_MISMATCH -> Text(
+                            stringResource(
+                                R.string.keys_apply_uid_mismatch,
+                                match.dumpUid?.hex ?: "?",
+                                keyUids,
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        match.error == MifareDump.Error.NO_SECTORS -> Text(
+                            stringResource(R.string.keys_apply_no_sectors),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        else -> {
+                            Text(
+                                stringResource(
+                                    R.string.keys_apply_match,
+                                    match.dumpUid?.hex ?: "?",
+                                    match.keys.size,
+                                ),
+                            )
+                            if (match.skipped.isNotEmpty()) Text(
+                                stringResource(R.string.keys_apply_skipped, match.skipped.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.keys_apply_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        applying = null
+                        vm.applyKeysToDump(d, s.keyRecoveryKeys) { saved -> loading = saved }
+                    },
+                    enabled = match?.keys?.isNotEmpty() == true,
+                ) { Text(stringResource(R.string.keys_apply_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { applying = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+    if (nfcRead) NfcReadDialog(
+        s = s,
+        vm = vm,
+        onDismiss = { nfcRead = false },
+        onSaved = { file -> nfcRead = false; loading = file },
+    )
     renaming?.let { d ->
         // Select the name without its extension, so typing replaces just the name.
         var name by remember(d) {
@@ -187,9 +287,22 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
         )
     }
     loading?.let { d ->
+        val dumpUid = remember(d) {
+            runCatching { MifareDump.readUid(d.file.readBytes()) }.getOrNull()
+        }
+        val emptyConfig = remember(d, dumpUid) {
+            dumpUid?.let { MifareDump.classicConfig(d.size.toInt(), it.size) }
+        }
+        val fitsSlot: (dev.janis.tinypro.SlotInfo) -> Boolean = { slot ->
+            val uidFits = dumpUid == null || slot.uidSize == 0 || slot.uidSize == dumpUid.size
+            val canConfigure = slot.memSize == 0 && emptyConfig != null
+            (slot.memSize > 0 && slot.memSize >= d.size && uidFits) || canConfigure
+        }
         var target by remember(d) {
-            mutableStateOf(s.slots.firstOrNull { it.index == s.activeSlot && it.memSize >= d.size }?.index
-                ?: s.slots.firstOrNull { it.memSize >= d.size }?.index)
+            mutableStateOf(
+                s.slots.firstOrNull { it.index == s.activeSlot && fitsSlot(it) }?.index
+                    ?: s.slots.firstOrNull { fitsSlot(it) }?.index,
+            )
         }
         AlertDialog(
             onDismissRequest = { loading = null },
@@ -197,13 +310,15 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.library_load_body, d.name), style = MaterialTheme.typography.bodyMedium)
-                    if (s.slots.none { it.memSize >= d.size }) Text(
+                    if (s.slots.none { fitsSlot(it) }) Text(
                         stringResource(R.string.library_load_no_slot_fits, sizeLabel(d.size), guessType(d.size)),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
                     )
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(s.slots, key = { it.index }) { slot ->
-                            val fits = slot.memSize > 0 && slot.memSize >= d.size
+                            val fits = fitsSlot(slot)
+                            val canConfigure = slot.memSize == 0 && emptyConfig != null
+                            val uidFits = dumpUid == null || slot.uidSize == 0 || slot.uidSize == dumpUid.size
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                     .selectable(selected = target == slot.index, enabled = fits, role = Role.RadioButton) { target = slot.index },
@@ -216,8 +331,10 @@ fun DumpsScreen(s: UiState, vm: AppViewModel) {
                                         color = if (fits) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(
                                         when {
+                                            canConfigure -> stringResource(R.string.library_load_configure_slot, TagCatalog.label(emptyConfig!!))
                                             slot.memSize == 0 -> stringResource(R.string.library_load_no_memory)
-                                            !fits -> stringResource(R.string.library_load_too_small, sizeLabel(slot.memSize.toLong()))
+                                            !uidFits -> stringResource(R.string.library_load_uid_mismatch, dumpUid?.size ?: 0, slot.uidSize)
+                                            slot.memSize < d.size -> stringResource(R.string.library_load_too_small, sizeLabel(slot.memSize.toLong()))
                                             slot.uid.isNotBlank() -> stringResource(R.string.reader_copy_slot_uid_replaced, slot.uid)
                                             else -> stringResource(R.string.library_load_empty)
                                         },

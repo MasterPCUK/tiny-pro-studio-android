@@ -77,7 +77,7 @@ import dev.janis.tinypro.device.TagInfo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReaderScreen(s: UiState, vm: AppViewModel, onOpenSlots: () -> Unit) {
+fun ReaderScreen(s: UiState, vm: AppViewModel, onOpenSlots: () -> Unit, onOpenKeyRecovery: () -> Unit) {
     val idle = s.busy == null
     var choosing by remember { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -87,6 +87,11 @@ fun ReaderScreen(s: UiState, vm: AppViewModel, onOpenSlots: () -> Unit) {
 
     val expandedState = if (advanced) stringResource(R.string.common_expanded) else stringResource(R.string.common_collapsed)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        if (s.keyRecoveryActive) {
+            KeyDetectionBanner(s, vm, onOpenKeyRecovery)
+        } else if (s.keyRecoveryKeys.isNotEmpty()) {
+            KeyRecoveryResultBanner(s, onOpenKeyRecovery)
+        }
         Box {
             val tag = s.readerTag
             when (s.readerPhase) {
@@ -111,7 +116,7 @@ fun ReaderScreen(s: UiState, vm: AppViewModel, onOpenSlots: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                AdvancedTools(s, vm, idle)
+                AdvancedTools(s, vm, idle, onOpenKeyRecovery)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -143,7 +148,7 @@ private fun IdleHero(s: UiState, vm: AppViewModel) {
             stringResource(R.string.reader_idle_body),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = vm::startReading, enabled = s.busy == null && !preparing, modifier = Modifier.heightIn(min = 48.dp)) {
+        Button(onClick = vm::startReading, enabled = s.busy == null && !preparing && !s.keyRecoveryActive, modifier = Modifier.heightIn(min = 48.dp)) {
             if (preparing) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
@@ -267,9 +272,62 @@ private fun ResultHero(s: UiState, vm: AppViewModel, tag: TagInfo, onCopy: () ->
     }
 }
 
+@Composable
+private fun KeyDetectionBanner(s: UiState, vm: AppViewModel, onOpen: () -> Unit) {
+    val slot = s.keyRecoverySlot ?: return
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Nfc, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.keyrecovery_active_banner, slot),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+            s.keyRecoveryStatus.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpen, enabled = s.busy == null) { Text(stringResource(R.string.keyrecovery_open_active)) }
+                OutlinedButton(
+                    onClick = { onOpen(); vm.finishKeyDetection() },
+                    enabled = s.busy == null,
+                ) { Text(stringResource(R.string.keyrecovery_finish)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyRecoveryResultBanner(s: UiState, onOpen: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.keyrecovery_status_done, s.keyRecoveryKeys.size),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onOpen) { Text(stringResource(R.string.keyrecovery_open_active)) }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AdvancedTools(s: UiState, vm: AppViewModel, idle: Boolean) {
+private fun AdvancedTools(s: UiState, vm: AppViewModel, idle: Boolean, onOpenKeyRecovery: () -> Unit) {
     val readerMode = vm.isReaderActive(s)
     val manual = idle && readerMode && !s.readerAutoScan
     SwitchRow(
@@ -300,6 +358,10 @@ private fun AdvancedTools(s: UiState, vm: AppViewModel, idle: Boolean) {
             )
             TextButton(onClick = vm::forgetReaderTag) { Text(stringResource(R.string.connect_forget)) }
         }
+    }
+    Text(stringResource(R.string.keyrecovery_summary), style = MaterialTheme.typography.titleSmall)
+    OutlinedButton(onClick = onOpenKeyRecovery, enabled = idle, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(if (s.keyRecoveryActive) R.string.keyrecovery_open_active else R.string.keyrecovery_open))
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.reader_command_log), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
